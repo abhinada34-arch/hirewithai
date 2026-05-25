@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post Job - HireSmart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="recruiter.css">
+    <script src="../shared/config.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="glow-dot">●</span> HireSmart
+        </div>
+        <div class="divider"></div>
+        <div class="user-info">
+            <div class="avatar" id="sidebar-avatar">JD</div>
+            <div class="user-details">
+                <div class="welcome" id="sidebar-welcome">Welcome, Recruiter</div>
+                <div class="email" id="sidebar-email"></div>
+            </div>
+        </div>
+        <nav class="nav">
+            <a href="dashboard.html" class="nav-link" data-icon="▦"><span>Dashboard</span></a>
+            <a href="post-job.html" class="nav-link active" data-icon="+"><span>Post Job</span></a>
+            <a href="screen-resumes.html" class="nav-link" data-icon="◎"><span>Screen Resumes</span></a>
+            <a href="apply.html" class="nav-link" data-icon="◇"><span>Apply to Jobs</span></a>
+            <a href="#" onclick="logout()" class="nav-link" data-icon="→"><span>Logout</span></a>
+        </nav>
+        <div class="version">v1.0.0</div>
+    </aside>
+    <main class="main-content">
+        <header class="page-header">
+            <div class="breadcrumb">Dashboard / Post New Job</div>
+            <h1>Post a New Job</h1>
+            <p class="subtitle">Fill in the details below to publish a new job listing.</p>
+            <div class="header-divider"></div>
+        </header>
+        <div class="form-card">
+            <form id="jobForm">
+                <div class="form-section">
+                    <h2 class="section-title">Basic Information</h2>
+                    <div class="section-divider"></div>
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label for="title">Job Title *</label>
+                            <input type="text" id="title" placeholder="e.g. Senior Frontend Engineer" required>
+                            <div class="error-message"></div>
+                        </div>
+                        <div class="form-field">
+                            <label for="department">Department *</label>
+                            <input type="text" id="department" placeholder="e.g. Engineering" required>
+                            <div class="error-message"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2 class="section-title">Job Details</h2>
+                    <div class="section-divider"></div>
+                    <div class="form-row">
+                        <div class="form-field full-width">
+                            <label for="description">Job Description *</label>
+                            <textarea id="description" placeholder="Describe the role, responsibilities, and expectations..." required></textarea>
+                            <div class="error-message"></div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-field full-width">
+                            <label for="skills">Required Skills *</label>
+                            <input type="text" id="skills" placeholder="e.g. React, Node.js, Python">
+                            <div class="helper-text">Separate multiple skills with commas</div>
+                            <div id="skill-tags" class="skill-tags"></div>
+                            <div class="error-message"></div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label for="experience">Experience Required *</label>
+                            <select id="experience" required>
+                                <option value="">Select experience level</option>
+                                <option value="Entry level (0–1 yrs)">Entry level (0–1 yrs)</option>
+                                <option value="Junior (1–3 yrs)">Junior (1–3 yrs)</option>
+                                <option value="Mid-level (3–5 yrs)">Mid-level (3–5 yrs)</option>
+                                <option value="Senior (5–8 yrs)">Senior (5–8 yrs)</option>
+                                <option value="Lead (8+ yrs)">Lead (8+ yrs)</option>
+                            </select>
+                            <div class="error-message"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-section">
+                    <h2 class="section-title">Posting Settings</h2>
+                    <div class="section-divider"></div>
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label for="deadline">Application Deadline *</label>
+                            <input type="date" id="deadline" required>
+                            <div class="error-message"></div>
+                        </div>
+                        <div class="form-field">
+                            <label for="status">Job Status</label>
+                            <div class="toggle-container">
+                                <span id="status-label">Active</span>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="status" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-field full-width">
+                            <label class="checkbox-row" style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;">
+                                <input type="checkbox" id="allowRecruiterApplications" style="margin-top:4px;width:18px;height:18px;accent-color:var(--accent, #00C9A7);">
+                                <span>
+                                    <strong>Also allow recruiters to apply</strong>
+                                    <span class="helper-text" style="display:block;margin-top:4px;">When unchecked, only applicant accounts can submit an application for this opening (default).</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <div class="required-note">All fields marked * are required</div>
+                    <div class="action-buttons">
+                        <button type="button" id="save-draft" class="btn-outline">Save as Draft</button>
+                        <button type="submit" id="post-job" class="btn-primary">Post Job</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <div id="success-toast" class="toast">
+            <div class="toast-content">
+                ✓ Job posted successfully! Redirecting to dashboard...
+            </div>
+        </div>
+    </main>
+    <script>
+        const token = localStorage.getItem('recruiter_token');
+        if (!token) window.location.href = 'login.html';
+
+        function getRecruiterPayload() {
+            const token = localStorage.getItem('recruiter_token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return null;
+            }
+            try {
+                return JSON.parse(atob(token.split('.')[1]));
+            } catch (error) {
+                console.warn('Unable to parse recruiter token:', error);
+                window.location.href = 'login.html';
+                return null;
+            }
+        }
+
+        function applyUserProfile() {
+            const payload = getRecruiterPayload();
+            if (!payload) return;
+            const userName = payload.name || 'Recruiter';
+            const userEmail = payload.email || '';
+            const initials = userName.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase();
+
+            document.getElementById('sidebar-welcome').textContent = `Welcome, ${userName}`;
+            document.getElementById('sidebar-email').textContent = userEmail;
+            document.getElementById('sidebar-avatar').textContent = initials;
+        }
+
+        // Skill tags functionality
+        const skillsInput = document.getElementById('skills');
+        const skillTags = document.getElementById('skill-tags');
+        let skills = [];
+
+        function updateSkillTags() {
+            skillTags.innerHTML = '';
+            skills.forEach((skill, index) => {
+                const tag = document.createElement('span');
+                tag.className = 'skill-tag';
+                tag.innerHTML = `${skill.trim()} <span class="remove-tag" data-index="${index}">×</span>`;
+                skillTags.appendChild(tag);
+            });
+        }
+
+        skillsInput.addEventListener('keydown', (e) => {
+            if (e.key === ',' || e.key === 'Tab') {
+                e.preventDefault();
+                const value = skillsInput.value.trim();
+                if (value && !skills.includes(value)) {
+                    skills.push(value);
+                    updateSkillTags();
+                }
+                skillsInput.value = '';
+            }
+        });
+
+        skillTags.addEventListener('click', (e) => {
+            if (e.target.classList.contains('remove-tag')) {
+                const index = e.target.dataset.index;
+                skills.splice(index, 1);
+                updateSkillTags();
+            }
+        });
+
+        // Toggle switch
+        const statusToggle = document.getElementById('status');
+        const statusLabel = document.getElementById('status-label');
+
+        statusToggle.addEventListener('change', () => {
+            statusLabel.textContent = statusToggle.checked ? 'Active' : 'Draft';
+        });
+
+        // Validation
+        function validateField(field) {
+            const value = field.value.trim();
+            const errorDiv = field.parentElement.querySelector('.error-message');
+            if (field.hasAttribute('required') && !value) {
+                field.classList.add('error');
+                errorDiv.textContent = 'This field is required';
+                return false;
+            } else {
+                field.classList.remove('error');
+                errorDiv.textContent = '';
+                return true;
+            }
+        }
+
+        document.querySelectorAll('input, textarea, select').forEach(field => {
+            field.addEventListener('blur', () => validateField(field));
+            field.addEventListener('input', () => {
+                if (field.classList.contains('error')) {
+                    validateField(field);
+                }
+            });
+        });
+
+        // Form submission
+        document.getElementById('jobForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Validate all required fields
+            let isValid = true;
+            document.querySelectorAll('input[required], textarea[required], select[required]').forEach(field => {
+                if (!validateField(field)) {
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) return;
+
+            const postButton = document.getElementById('post-job');
+            const originalText = postButton.textContent;
+            postButton.innerHTML = '<span class="spinner"></span> Posting...';
+            postButton.disabled = true;
+
+            const title = document.getElementById('title').value;
+            const department = document.getElementById('department').value;
+            const description = document.getElementById('description').value;
+            const skillsStr = skills.join(', ');
+            const experience = document.getElementById('experience').value;
+            const deadline = document.getElementById('deadline').value;
+            const status = document.getElementById('status').checked ? 'Active' : 'Draft';
+            const allowRecruiterApplications = document.getElementById('allowRecruiterApplications').checked;
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/recruiter/jobs`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ title, department, description, skills: skillsStr, experience, deadline, status, allowRecruiterApplications })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    showSuccessToast();
+                    setTimeout(() => {
+                        window.location.href = 'dashboard.html';
+                    }, 2000);
+                } else {
+                    alert(data.error);
+                    postButton.innerHTML = originalText;
+                    postButton.disabled = false;
+                }
+            } catch (error) {
+                alert('Failed to post job');
+                postButton.innerHTML = originalText;
+                postButton.disabled = false;
+            }
+        });
+
+        // Save as draft
+        document.getElementById('save-draft').addEventListener('click', () => {
+            document.getElementById('status').checked = false;
+            statusLabel.textContent = 'Draft';
+            document.getElementById('jobForm').dispatchEvent(new Event('submit'));
+        });
+
+        // Success toast
+        function showSuccessToast() {
+            const toast = document.getElementById('success-toast');
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function logout() {
+            localStorage.removeItem('recruiter_token');
+            window.location.href = 'login.html';
+        }
+
+        // Animations
+        document.addEventListener('DOMContentLoaded', () => {
+            applyUserProfile();
+            const sections = document.querySelectorAll('.form-section');
+            sections.forEach((section, index) => {
+                section.style.animationDelay = `${index * 100}ms`;
+            });
+        });
+    </script>
+</body>
+</html>

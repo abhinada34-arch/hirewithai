@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apply to Jobs - HireSmart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../applicant/applicant.css">
+    <script src="../shared/config.js"></script>
+    <style>
+        .hint-pill { display: inline-block; font-size: 11px; padding: 3px 8px; border-radius: 6px; margin-top: 8px; font-weight: 500; }
+        .hint-pill.open { background: rgba(0, 201, 167, 0.15); color: var(--success); }
+        .hint-pill.closed { background: rgba(255, 77, 109, 0.12); color: var(--danger); }
+        .subhead { color: var(--text-secondary); font-size: 14px; margin-bottom: 20px; max-width: 720px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo"><span class="logo-dot">&#9679;</span> HireSmart</div>
+            <div class="divider"></div>
+            <div class="user-info">
+                <div class="avatar" id="user-initials">R</div>
+                <div class="user-details">
+                    <div class="welcome" id="user-name">Recruiter</div>
+                    <div class="email" id="user-email"></div>
+                </div>
+            </div>
+            <div class="divider"></div>
+            <nav class="nav">
+                <a href="dashboard.html" class="nav-item">Dashboard</a>
+                <a href="post-job.html" class="nav-item">Post Job</a>
+                <a href="screen-resumes.html" class="nav-item">Screen Resumes</a>
+                <a href="apply.html" class="nav-item active">Apply to Jobs</a>
+            </nav>
+            <div style="flex:1"></div>
+            <button class="nav-item" style="background:none;border:none;cursor:pointer;color:var(--danger);" onclick="logout()">Logout</button>
+            <div class="version">v1.0.0</div>
+        </aside>
+
+        <main class="main-content">
+            <h2 style="font-family:'Syne',sans-serif;color:var(--text-primary);margin-bottom:10px;">Apply as a recruiter</h2>
+            <p class="subhead">You can submit a resume only when the job poster enabled &ldquo;Also allow recruiters to apply.&rdquo; You cannot apply to your own listings. Openings past the deadline are shown as closed.</p>
+            <div id="jobsContainer" class="jobs-grid"></div>
+        </main>
+    </div>
+
+    <div class="modal" id="applyModal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Apply for <span id="modalJobTitle"></span></h3>
+            <input type="hidden" id="modalJobId">
+
+            <label>Resume (PDF or DOCX)</label>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="resume" accept=".pdf,.docx">
+                <div class="upload-icon">&#128193;</div>
+                <div class="upload-text">
+                    <strong>Click to upload</strong> or drag and drop<br>
+                    PDF or DOCX up to 10MB
+                </div>
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <div class="file-icon">&#128196;</div>
+                <div class="file-details">
+                    <div class="file-name" id="fileName"></div>
+                    <div class="file-meta" id="fileMeta"></div>
+                </div>
+                <button type="button" class="file-remove" id="fileRemove" title="Remove file">&times;</button>
+            </div>
+
+            <div class="validation-msg" id="validationMsg"></div>
+
+            <label>Cover Note</label>
+            <textarea id="coverNote" rows="4" placeholder="Why are you a good fit?"></textarea>
+            <div>
+                <button class="btn-primary" onclick="submitApplication()">Submit</button>
+                <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+            </div>
+            <p id="applyMessage" style="margin-top:10px;color:var(--danger);"></p>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        const token = localStorage.getItem('recruiter_token');
+        if (!token) window.location.href = 'login.html';
+
+        const appliedJobs = new Set();
+        let myUserId = '';
+
+        function showNotification(message, isError = false) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.className = 'notification' + (isError ? ' error' : '');
+            notif.style.display = 'block';
+            setTimeout(() => { notif.style.display = 'none'; }, 3000);
+        }
+
+        function jobIsOpen(job) {
+            const deadline = new Date(job.deadline);
+            return !isNaN(deadline.getTime()) && deadline >= new Date();
+        }
+
+        function escapeHtml(s) {
+            const d = document.createElement('div');
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        async function loadJobs() {
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                myUserId = payload.userId || '';
+                document.getElementById('user-name').innerText = payload.name || 'Recruiter';
+                document.getElementById('user-email').innerText = payload.email || '';
+                const initials = (payload.name || 'R').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+                document.getElementById('user-initials').innerText = initials;
+            } catch (e) {
+                document.getElementById('user-name').innerText = 'Recruiter';
+            }
+
+            try {
+                const appsRes = await fetch(`${API_BASE_URL}/api/applicant/applications`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (appsRes.ok) {
+                    const apps = await appsRes.json();
+                    apps.forEach(a => appliedJobs.add(a.jobId));
+                }
+            } catch (e) { /* ignore */ }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/recruiter/jobs`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!response.ok) throw new Error('Failed to load jobs');
+                const jobs = await response.json();
+                jobs.sort((a, b) => {
+                    const ta = a.datePosted ? new Date(a.datePosted).getTime() : NaN;
+                    const tb = b.datePosted ? new Date(b.datePosted).getTime() : NaN;
+                    if (!Number.isNaN(ta) && !Number.isNaN(tb) && ta !== tb) return tb - ta;
+                    const ida = parseInt(String(a.id), 10) || 0;
+                    const idb = parseInt(String(b.id), 10) || 0;
+                    return idb - ida;
+                });
+
+                const container = document.getElementById('jobsContainer');
+                container.innerHTML = '';
+                jobs.forEach(job => {
+                    const card = document.createElement('div');
+                    card.className = 'job-card';
+                    const isApplied = appliedJobs.has(job.id);
+                    const open = jobIsOpen(job);
+                    const own = job.postedBy === myUserId;
+                    const recruiterOk = Boolean(job.allowRecruiterApplications);
+                    const canApply = open && recruiterOk && !own && !isApplied;
+                    let note = '';
+                    if (!open) note = 'Deadline has passed.';
+                    else if (own) note = 'This is your own listing.';
+                    else if (!recruiterOk) note = 'Poster restricted applications to applicants only.';
+                    else if (isApplied) note = 'You already applied.';
+
+                    const statusPill = open
+                        ? '<span class="hint-pill open">Accepting applications</span>'
+                        : '<span class="hint-pill closed">Past deadline</span>';
+
+                    card.innerHTML = `
+                        <h3>${escapeHtml(job.title)}</h3>
+                        <p><strong>Department:</strong> ${escapeHtml(job.department || '')}</p>
+                        <p><strong>Skills:</strong> ${escapeHtml(Array.isArray(job.skills) ? job.skills.join(', ') : (job.skills || ''))}</p>
+                        <p><strong>Deadline:</strong> ${escapeHtml(String(job.deadline || ''))}</p>
+                        ${statusPill}
+                        ${note ? `<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">${escapeHtml(note)}</p>` : ''}
+                        <button id="btn-${job.id}" ${canApply ? '' : 'disabled'}>
+                            ${isApplied ? 'Applied' : (!open ? 'Closed' : (own ? 'Your listing' : (!recruiterOk ? 'Applicants only' : 'Apply Now')))}
+                        </button>
+                    `;
+                    container.appendChild(card);
+
+                    const btn = document.getElementById('btn-' + job.id);
+                    if (btn && canApply) {
+                        btn.onclick = () => openApplyModal(job.id, job.title);
+                    }
+                });
+            } catch (error) {
+                showNotification('Failed to load jobs', true);
+            }
+        }
+
+        function openApplyModal(jobId, jobTitle) {
+            document.getElementById('modalJobId').value = jobId;
+            document.getElementById('modalJobTitle').innerText = jobTitle;
+            document.getElementById('coverNote').value = '';
+            document.getElementById('applyMessage').innerText = '';
+            resetFileUpload();
+            document.getElementById('applyModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('applyModal').style.display = 'none';
+        }
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('resume');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileNameEl = document.getElementById('fileName');
+        const fileMetaEl = document.getElementById('fileMeta');
+        const fileRemoveBtn = document.getElementById('fileRemove');
+        const validationMsg = document.getElementById('validationMsg');
+
+        let selectedFile = null;
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function validateFile(file) {
+            const allowedTypes = [
+                'application/pdf',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            ];
+            const maxSize = 10 * 1024 * 1024;
+
+            if (!allowedTypes.includes(file.type)) {
+                return { valid: false, message: 'Only PDF or DOCX files are allowed.' };
+            }
+            if (file.size > maxSize) {
+                return { valid: false, message: 'File size must be less than 10MB.' };
+            }
+            return { valid: true, message: 'File ready for upload.' };
+        }
+
+        function showFileInfo(file) {
+            selectedFile = file;
+            fileNameEl.textContent = file.name;
+            fileMetaEl.textContent = `${file.type === 'application/pdf' ? 'PDF' : 'DOCX'} \u2022 ${formatFileSize(file.size)}`;
+            fileInfo.classList.add('visible');
+            uploadArea.style.display = 'none';
+
+            const result = validateFile(file);
+            validationMsg.textContent = result.message;
+            validationMsg.className = 'validation-msg ' + (result.valid ? 'success' : 'error');
+            return result.valid;
+        }
+
+        function resetFileUpload() {
+            selectedFile = null;
+            fileInput.value = '';
+            fileInfo.classList.remove('visible');
+            uploadArea.style.display = 'block';
+            validationMsg.textContent = '';
+            validationMsg.className = 'validation-msg';
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) showFileInfo(file);
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('active');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('active');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('active');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                fileInput.files = e.dataTransfer.files;
+                showFileInfo(file);
+            }
+        });
+
+        fileRemoveBtn.addEventListener('click', () => {
+            resetFileUpload();
+        });
+
+        async function submitApplication() {
+            const jobId = document.getElementById('modalJobId').value;
+            const coverNote = document.getElementById('coverNote').value;
+            const applyMessage = document.getElementById('applyMessage');
+
+            if (!selectedFile) {
+                applyMessage.innerText = 'Please select a PDF or DOCX file first.';
+                return;
+            }
+
+            const result = validateFile(selectedFile);
+            if (!result.valid) {
+                applyMessage.innerText = result.message;
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('jobId', jobId);
+            formData.append('resume', selectedFile);
+            formData.append('coverNote', coverNote);
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/applicant/apply`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    appliedJobs.add(jobId);
+                    applyMessage.style.color = 'var(--success)';
+                    applyMessage.innerText = data.message;
+                    const btn = document.getElementById('btn-' + jobId);
+                    if (btn) {
+                        btn.innerText = 'Applied';
+                        btn.disabled = true;
+                        btn.onclick = null;
+                    }
+                    setTimeout(() => closeModal(), 2000);
+                } else {
+                    applyMessage.style.color = 'var(--danger)';
+                    applyMessage.innerText = data.error || 'Application failed';
+                }
+            } catch (error) {
+                applyMessage.style.color = 'var(--danger)';
+                applyMessage.innerText = 'Application failed. Please check backend connectivity.';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('recruiter_token');
+            window.location.href = 'login.html';
+        }
+
+        loadJobs();
+    </script>
+</body>
+</html>

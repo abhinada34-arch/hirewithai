@@ -1,0 +1,112 @@
+[
+  {
+    "id": "1777055513179",
+    "jobId": "2",
+    "applicantId": "1776952121739",
+    "coverNote": "",
+    "resumeText": "Resume - Snehan\n\nRole Applied: Data Analyst\n\nDepartment: Analytics\n\nSkills: Python, Pandas, Matplotlib, SQL\n\nApplication Deadline: 2024-11-30\n\nEducation\n\nB.Tech in Computer Science - XYZ University\n\nExperience\n\nFresher with strong project experience.\n\nProjects\n\n1. Sample Project related to role.2. Another demo project.\n\nContact\n\nEmail: snehan@example.comPhone: 9876543210\n\n",
+    "resumeFileName": "1777055512829-Snehan_Data_Analyst.docx",
+    "score": null,
+    "status": "Pending",
+    "appliedDate": "2026-04-24T18:31:53.179Z"
+  },
+  {
+    "id": "1777059119610",
+    "jobId": "1",
+    "applicantId": "1777058963090",
+    "coverNote": "",
+    "resumeText": "Snehan Kumar\n\nSummary\n\nPassionate Software Engineer skilled in backend development and APIs.\n\nSkills\n\nNode.js, Python, Express, MongoDB\n\nProjects\n\nE-commerce API system\n\nChat application\n\nEducation\n\nBachelor of Technology in Computer Science\n\n",
+    "resumeFileName": "1777059119254-resume1.docx",
+    "score": 20,
+    "status": "Reviewed",
+    "appliedDate": "2026-04-24T19:31:59.610Z"
+  },
+  {
+    "id": "1777059190569",
+    "jobId": "1",
+    "applicantId": "1777059159493",
+    "coverNote": "",
+    "resumeText": "Snehan K.\n\nSummary\n\nDetail-oriented developer with strong problem-solving and coding skills.\n\nSkills\n\nPython, Django, MongoDB, REST APIs\n\nProjects\n\nBlog platform\n\nTask manager app\n\nEducation\n\nBachelor of Technology in Computer Science\n\n",
+    "resumeFileName": "1777059190292-resume2.docx",
+    "score": 4,
+    "status": "Reviewed",
+    "appliedDate": "2026-04-24T19:33:10.569Z"
+  },
+  {
+    "id": "1777059242391",
+    "jobId": "1",
+    "applicantId": "1777059220189",
+    "coverNote": "",
+    "resumeText": "Snehan A.\n\nSummary\n\nFull-stack developer with experience in building scalable web apps.\n\nSkills\n\nNode.js, React, Express, MongoDB\n\nProjects\n\nPortfolio website\n\nRealtime chat app\n\nEducation\n\nBachelor of Technology in Computer Science\n\n",
+    "resumeFileName": "1777059242153-resume3.docx",
+    "score": 10,
+    "status": "Reviewed",
+    "appliedDate": "2026-04-24T19:34:02.391Z"
+  },
+  {
+    "id": "1777077808321",
+    "jobId": "1776968982895",
+    "applicantId": "1776952121739",
+    "coverNote": "",
+    "resumeText": "Snehan Abhi\n\nSummary\n\nMotivated fresher aiming to build efficient backend systems.\n\nSkills\n\nNode.js, Python, SQL, MongoDB\n\nProjects\n\nStudent management system\n\nNotes sharing app\n\nEducation\n\nBachelor of Technology in Computer Science\n\n",
+    "resumeFileName": "1777077807976-resume4.docx",
+    "score": null,
+    "status": "Pending",
+    "appliedDate": "2026-04-25T00:43:28.321Z"
+  },
+  {
+    "id": "1777077987395",
+    "jobId": "1777050606731",
+    "applicantId": "1776952121739",
+    "coverNote": "",
+    "resumeText": "Resume - Snehan\n\nRole Applied: Data Analyst\n\nDepartment: Analytics\n\nSkills: Python, Pandas, Matplotlib, SQL\n\nApplication Deadline: 2024-11-30\n\nEducation\n\nB.Tech in Computer Science - XYZ University\n\nExperience\n\nFresher with strong project experience.\n\nProjects\n\n1. Sample Project related to role.2. Another demo project.\n\nContact\n\nEmail: snehan@example.comPhone: 9876543210\n\n",
+    "resumeFileName": "1777077986860-1777055512829-Snehan_Data_Analyst.docx",
+    "score": 0,
+    "status": "Reviewed",
+    "appliedDate": "2026-04-25T00:46:27.395Z"
+  },
+  {
+    "id": "1777078025576",
+    "jobId": "1",
+    "applicantId": "1776952121739",
+    "coverNote": "",
+    "resumeText": "Resume - Snehan\n\nRole Applied: Software Engineer\n\nDepartment: Engineering\n\nSkills: Node.js, Python, Express, MongoDB\n\nApplication Deadline: 2024-12-31\n\nEducation\n\nB.Tech in Computer Science - XYZ University\n\nExperience\n\nFresher with strong project experience.\n\nProjects\n\n1. Sample Project related to role.2. Another demo project.\n\nContact\n\nEmail: snehan@example.comPhone: 9876543210\n\n",
+    "resumeFileName": "1777078025260-Snehan_Software_Engineer.docx",
+    "score": 13,
+    "status": "Reviewed",
+    "appliedDate": "2026-04-25T00:47:05.576Z"
+  },
+  {
+    "id": "1779640597217",
+    "jobId": "1778764994453",
+    "applicantId": "1779531949862",
+    "coverNote": "",
+    "resumeText": "\n\nRahul Sharma\nSoftware Engineer\nSkills: JavaScript, Python, React, Node.js, MongoDB\nExperience: 3 years Full Stack Development\nEducation: B.Tech Computer Science",
+    "resumeFileName": "1779640587888-Resume_Suitable.pdf",
+    "score": 61,
+    "status": "Reviewed",
+    "appliedDate": "2026-05-24T16:36:37.217Z"
+  },
+  {
+    "id": "1779727668329",
+    "jobId": "1779532264012",
+    "applicantId": "1779531815489",
+    "coverNote": "",
+    "resumeText": "Snehan Kumar\n\nSummary\n\nPassionate Software Engineer skilled in backend development and APIs.\n\nSkills\n\nNode.js, Python, Express, MongoDB\n\nProjects\n\nE-commerce API system\n\nChat application\n\nEducation\n\nBachelor of Technology in Computer Science\n\n",
+    "resumeFileName": "1779727667907-resume1.docx",
+    "score": 61,
+    "status": "Reviewed",
+    "appliedDate": "2026-05-25T16:47:48.329Z"
+  },
+  {
+    "id": "1779727683151",
+    "jobId": "1778764994453",
+    "applicantId": "1779531815489",
+    "coverNote": "",
+    "resumeText": "Snehan K.\n\nSummary\n\nDetail-oriented developer with strong problem-solving and coding skills.\n\nSkills\n\nPython, Django, MongoDB, REST APIs\n\nProjects\n\nBlog platform\n\nTask manager app\n\nEducation\n\nBachelor of Technology in Computer Science\n\n",
+    "resumeFileName": "1779727682833-resume2.docx",
+    "score": 63,
+    "status": "Reviewed",
+    "appliedDate": "2026-05-25T16:48:03.151Z"
+  }
+]

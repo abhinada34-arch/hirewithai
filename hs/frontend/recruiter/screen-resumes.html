@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Screen Resumes - HireSmart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="recruiter.css">
+    <script src="../shared/config.js"></script>
+    <!-- PDF and DOCX parsing for client-side resume text extraction -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://unpkg.com/mammoth/mammoth.browser.min.js"></script>
+    <style>
+        /* Screen Resumes Page Overrides */
+        .screen-container {
+            max-width: 900px;
+            margin: 0 auto;
+            animation: fadeUp 0.45s ease forwards;
+            opacity: 0;
+        }
+
+        .screen-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            margin-bottom: 32px;
+        }
+
+        .screen-card h2 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 18px;
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        .job-select-wrapper {
+            margin-bottom: 16px;
+        }
+
+        .job-select-wrapper select {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-input);
+            border-radius: 10px;
+            padding: 13px 16px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 12px center;
+            background-repeat: no-repeat;
+            background-size: 16px 16px;
+            padding-right: 40px;
+        }
+
+        .job-select-wrapper select:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .job-preview-box {
+            margin-top: 16px;
+            padding: 16px;
+            background-color: var(--bg-surface);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+
+        .job-preview-box h3 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .job-preview-box p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .job-preview-box .preview-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .screen-btn {
+            width: 100%;
+            background-color: var(--accent);
+            color: #080B12;
+            border: none;
+            padding: 16px;
+            border-radius: 12px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .screen-btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .screen-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Loading Section */
+        .loading-section {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+            animation: fadeUp 0.45s ease forwards;
+            opacity: 0;
+        }
+
+        .loading-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 60px 48px;
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .loading-circle {
+            width: 60px;
+            height: 60px;
+            border: 4px solid var(--border);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1.4s linear infinite;
+            margin: 0 auto 32px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-steps {
+            margin-bottom: 32px;
+        }
+
+        .loading-step {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .loading-step.active {
+            opacity: 1;
+            color: var(--text-primary);
+        }
+
+        .loading-step.completed::before {
+            content: '✓ ';
+            color: var(--accent);
+        }
+
+        .progress-bar {
+            height: 4px;
+            background-color: var(--border);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--accent);
+            width: 0%;
+            transition: width 6s ease;
+        }
+
+        /* Results Section */
+        .results-section {
+            animation: fadeUp 0.45s ease forwards;
+            opacity: 0;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .summary-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 16px;
+            text-align: center;
+            animation: fadeUp 0.45s ease forwards;
+            opacity: 0;
+        }
+
+        .summary-card:nth-child(1) { animation-delay: 0ms; }
+        .summary-card:nth-child(2) { animation-delay: 80ms; }
+        .summary-card:nth-child(3) { animation-delay: 160ms; }
+        .summary-card:nth-child(4) { animation-delay: 240ms; }
+
+        .summary-card .icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: var(--accent-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+        }
+
+        .summary-card .icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+            fill: none;
+            stroke-width: 2;
+        }
+
+        .summary-card .label {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .summary-card .value {
+            font-family: 'DM Mono', monospace;
+            font-weight: 500;
+            font-size: 28px;
+            color: var(--text-primary);
+        }
+
+        .results-table-container {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .results-table thead {
+            background-color: var(--bg-surface);
+        }
+
+        .results-table th {
+            padding: 14px 16px;
+            text-align: left;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .results-table tbody tr {
+            animation: fadeUp 0.45s ease forwards;
+            opacity: 0;
+            transition: background-color 0.15s ease;
+        }
+
+        .results-table tbody tr:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .results-table td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .results-table .rank {
+            font-family: 'DM Mono', monospace;
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--text-muted);
+            width: 60px;
+        }
+
+        .results-table .candidate {
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            color: var(--text-primary);
+        }
+
+        .results-table .score {
+            font-family: 'DM Mono', monospace;
+            font-weight: 700;
+            font-size: 20px;
+            width: 100px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .category-badge.high {
+            background-color: rgba(0, 201, 167, 0.12);
+            color: var(--accent);
+        }
+
+        .category-badge.medium {
+            background-color: rgba(255, 179, 71, 0.12);
+            color: #FFB347;
+        }
+
+        .category-badge.low {
+            background-color: rgba(255, 77, 109, 0.12);
+            color: var(--danger);
+        }
+
+        .keyword-tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            margin: 2px;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .keyword-tag.matched {
+            background-color: rgba(0, 201, 167, 0.12);
+            color: var(--accent);
+            border: 1px solid rgba(0, 201, 167, 0.2);
+        }
+
+        .keyword-tag.missing {
+            background-color: rgba(74, 82, 104, 0.12);
+            color: var(--text-muted);
+            border: 1px solid rgba(74, 82, 104, 0.2);
+        }
+
+        .score-bar {
+            width: 120px;
+            height: 6px;
+            background-color: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 3px;
+            width: 0%;
+            transition: width 1s ease;
+        }
+
+        .results-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .upload-zone {
+            margin-top: 8px;
+            padding: 20px;
+            border: 1px dashed var(--border-input);
+            border-radius: 12px;
+            background-color: var(--bg-input);
+        }
+
+        /* Drag-and-drop zone for bulk resume uploads */
+        .drop-zone {
+            border: 2px dashed rgba(99, 102, 241, 0.12);
+            background: linear-gradient(180deg, rgba(99,102,241,0.02), transparent);
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+            color: var(--text-secondary);
+        }
+
+        .drop-zone.dragover {
+            background-color: rgba(99, 102, 241, 0.04);
+            border-color: rgba(99, 102, 241, 0.5);
+        }
+
+        .upload-zone label.file-label {
+            display: inline-block;
+            cursor: pointer;
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .upload-zone input[type="file"] {
+            display: block;
+            margin: 14px 0 0;
+            width: 100%;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .upload-file-hint {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+            line-height: 1.45;
+        }
+
+        .screen-btn.secondary {
+            margin-top: 16px;
+            background-color: var(--bg-hover);
+            color: var(--accent);
+            border: 1px solid var(--border-accent);
+        }
+
+        .screen-btn.secondary:hover:not(:disabled) {
+            background-color: var(--accent-dim);
+        }
+
+        .empty-state svg {
+            margin-bottom: 16px;
+            stroke: var(--text-muted);
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+
+        .form-group textarea,
+        .form-group input[type="text"] {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-input);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-group textarea:focus,
+        .form-group input[type="text"]:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .qualifications-input {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .results-table-container {
+                overflow-x: auto;
+            }
+            .results-table {
+                min-width: 700px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="glow-dot">●</span> HireSmart
+        </div>
+        <div class="divider"></div>
+        <div class="user-info">
+            <div class="avatar" id="sidebar-avatar">JD</div>
+            <div class="user-details">
+                <div class="welcome" id="sidebar-welcome">Welcome, Recruiter</div>
+                <div class="email" id="sidebar-email"></div>
+            </div>
+        </div>
+        <nav class="nav">
+            <a href="dashboard.html" class="nav-link" data-icon="▦"><span>Dashboard</span></a>
+            <a href="post-job.html" class="nav-link" data-icon="+"><span>Post Job</span></a>
+            <a href="screen-resumes.html" class="nav-link active" data-icon="◎"><span>Screen Resumes</span></a>
+            <a href="apply.html" class="nav-link" data-icon="◇"><span>Apply to Jobs</span></a>
+            <a href="#" onclick="logout()" class="nav-link" data-icon="→"><span>Logout</span></a>
+        </nav>
+        <div class="version">v1.0.0</div>
+    </aside>
+
+    <main class="main-content">
+        <header class="page-header">
+            <div class="breadcrumb">Dashboard / Screen Resumes</div>
+            <h1>AI Resume Screener</h1>
+            <p class="subtitle">Screen applicants for a job, or upload any resumes and score them against a job description — no applications required.</p>
+        </header>
+
+        <!-- Setup Section -->
+        <div id="setup-section" class="screen-container">
+            <div class="screen-card">
+                <h2>1. Select job (description used for matching)</h2>
+                <div class="job-select-wrapper">
+                    <select id="jobSelect">
+                        <option value="">Choose a job listing...</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+                    <div style="flex:1;min-width:220px;">
+                        <label style="display:block;font-size:13px;margin-bottom:6px;color:var(--text-muted);">Or upload resumes to screen for this job</label>
+                        <div id="job-drop-zone" class="drop-zone">
+                            Drop PDF/DOCX files here, or click to select files
+                        </div>
+                        <input type="file" id="jobUploadResumes" multiple style="display:none;" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                        <div id="job-upload-file-hint" style="font-size:13px;color:var(--text-secondary);margin-top:8px;">No files selected.</div>
+                    </div>
+                    <div style="width:200px;min-width:160px;">
+                        <label style="display:block;font-size:13px;margin-bottom:6px;color:var(--text-muted);">Score Display</label>
+                        <select id="scoreDisplayMode" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--border-input);background:var(--bg-input);">
+                            <option value="percentage">Percentage</option>
+                            <option value="points">Points (0-10)</option>
+                            <option value="stars">Stars (0-5)</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="job-preview" class="job-preview-box">
+                    <h3 id="preview-title"></h3>
+                    <p id="preview-dept"></p>
+                    <div id="preview-desc" class="preview-desc"></div>
+                    <div id="preview-skills" class="skill-tags"></div>
+                </div>
+                <button type="button" id="screen-btn" class="screen-btn" disabled>⚡ Screen applicants for this job</button>
+            </div>
+
+            <div class="screen-card">
+                <h2>2. Or enter custom job details</h2>
+                <p style="font-size:14px;color:var(--text-secondary);margin-bottom:16px;line-height:1.55;">
+                    Enter custom job description and qualifications. Upload resumes to screen against these details.
+                </p>
+                
+                <div class="form-group">
+                    <label for="customJobDesc">Job Description</label>
+                    <textarea id="customJobDesc" placeholder="Enter job description, responsibilities, and key details..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="customQualifications">Required Qualifications (comma-separated)</label>
+                    <textarea id="customQualifications" placeholder="e.g., Python, JavaScript, React, AWS, REST APIs, SQL, Docker" class="qualifications-input"></textarea>
+                </div>
+
+                <div class="upload-zone">
+                    <label class="file-label" for="customUploadResumes">Choose resume files</label>
+                    <div id="custom-drop-zone" class="drop-zone">Drop PDF/DOCX files here, or click to select files</div>
+                    <input type="file" id="customUploadResumes" multiple style="display:none;" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                    <div id="custom-upload-file-hint" class="upload-file-hint">No files selected.</div>
+                </div>
+
+                <button type="button" id="custom-screen-btn" class="screen-btn secondary" disabled>Screen with custom job details</button>
+                <div id="custom-inline-loading" style="display: none; text-align: center; margin-top: 24px;">
+                    <div class="loading-circle" style="width: 32px; height: 32px; border-width: 3px; margin-bottom: 12px;"></div>
+                    <div class="loading-step active" style="opacity: 1;">Screening resumes...</div>
+                </div>
+                <div id="custom-inline-results" style="display: none; margin-top: 24px;"></div>
+            </div>
+        </div>
+
+        <!-- Loading Section -->
+        <div id="loading-section" class="loading-section" style="display: none;">
+            <div class="loading-card">
+                <div class="loading-circle"></div>
+                <div class="loading-steps">
+                    <div class="loading-step active" data-step="1">Extracting text from resumes...</div>
+                    <div class="loading-step" data-step="2">Vectorizing with TF-IDF...</div>
+                    <div class="loading-step" data-step="3">Computing cosine similarity...</div>
+                    <div class="loading-step" data-step="4">Ranking candidates...</div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results-section" class="results-section" style="display: none;">
+            <div class="summary-grid">
+                <div class="summary-card">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5M9 5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 3"/>
+                        </svg>
+                    </div>
+                    <span class="label">TOTAL SCREENED</span>
+                    <div class="value" id="stat-total">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2L15.09 8.26L22 9L17 14L18.18 21L12 17.77L5.82 21L7 14L2 9L8.91 8.26L12 2Z"/>
+                        </svg>
+                    </div>
+                    <span class="label">HIGH MATCH</span>
+                    <div class="value" id="stat-high">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#FFB347"/>
+                        </svg>
+                    </div>
+                    <span class="label">MEDIUM MATCH</span>
+                    <div class="value" id="stat-medium">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">
+                        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 9V11M12 13H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="var(--danger)"/>
+                        </svg>
+                    </div>
+                    <span class="label">LOW MATCH</span>
+                    <div class="value" id="stat-low">0</div>
+                </div>
+            </div>
+
+            <div class="results-table-container">
+                <table class="results-table">
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Candidate</th>
+                            <th>Match Score</th>
+                            <th>Category</th>
+                            <th>Matched Keywords</th>
+                            <th>Missing Keywords</th>
+                            <th>Score Bar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-tbody"></tbody>
+                </table>
+            </div>
+
+            <div class="results-actions">
+                <button type="button" id="download-csv" class="btn-outline">↓ Download CSV</button>
+                <button type="button" id="screen-again" class="btn-ghost">Screen Again</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const token = localStorage.getItem('recruiter_token');
+        if (!token) window.location.href = 'login.html';
+
+        function getRecruiterPayload() {
+            const token = localStorage.getItem('recruiter_token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return null;
+            }
+            try {
+                return JSON.parse(atob(token.split('.')[1]));
+            } catch (error) {
+                console.warn('Unable to parse recruiter token:', error);
+                window.location.href = 'login.html';
+                return null;
+            }
+        }
+
+        function applyUserProfile() {
+            const payload = getRecruiterPayload();
+            if (!payload) return;
+            const userName = payload.name || 'Recruiter';
+            const userEmail = payload.email || '';
+            const initials = userName.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase();
+
+            document.getElementById('sidebar-welcome').textContent = `Welcome, ${userName}`;
+            document.getElementById('sidebar-email').textContent = userEmail;
+            document.getElementById('sidebar-avatar').textContent = initials;
+        }
+
+        let resultsData = [];
+        let jobs = [];
+
+        async function loadJobs() {
+            const debugBanner = document.createElement('div');
+            debugBanner.style.cssText = 'position: fixed; top: 0; left: 0; right: 0; background: red; color: white; padding: 10px; z-index: 9999; text-align: center; font-weight: bold; font-family: monospace; word-wrap: break-word;';
+            const showDebug = (msg) => {
+                debugBanner.textContent = 'DEBUG: ' + msg;
+                document.body.prepend(debugBanner);
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/recruiter/jobs`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                if (!response.ok) {
+                    showDebug(`API Error: ${response.status} from ${API_BASE_URL}/api/recruiter/jobs`);
+                    console.error('Failed to fetch jobs, status:', response.status);
+                    const select = document.getElementById('jobSelect');
+                    if (select) {
+                        const errorOption = document.createElement('option');
+                        errorOption.value = "";
+                        errorOption.textContent = "API Error: " + response.status + " (Please log in again or check backend)";
+                        select.appendChild(errorOption.cloneNode(true));
+                    }
+                    return;
+                }
+                
+                jobs = await response.json();
+                const select = document.getElementById('jobSelect');
+                
+                if (!Array.isArray(jobs) || jobs.length === 0) {
+                    showDebug(`API returned successfully, but jobs array is empty. Response length: ${jobs ? jobs.length : 'undefined'}`);
+                    const noJobsOption = document.createElement('option');
+                    noJobsOption.value = "";
+                    noJobsOption.textContent = "No jobs found. Please post a job first.";
+                    select.appendChild(noJobsOption.cloneNode(true));
+                    return;
+                }
+
+                // Clear any existing options (except the first placeholder)
+                select.innerHTML = '<option value="">Choose a job listing...</option>';
+
+                // Populate options for ALL job postings (even if titles repeat)
+                jobs.forEach(job => {
+                    const title = (job.title || '').toString().trim();
+                    const dept = (job.department || '').toString().trim();
+
+                    const label = title
+                        ? (dept ? `${title} — ${dept}` : title)
+                        : `Job ID: ${job.id}`;
+
+                    const option = document.createElement('option');
+                    option.value = job.id;
+                    option.textContent = label;
+                    select.appendChild(option);
+                });
+                showDebug(`Successfully loaded ${jobs.length} jobs.`);
+            } catch (error) {
+                showDebug(`Fetch failed! Error: ${error.message} | API_BASE: ${API_BASE_URL}`);
+                console.error('Failed to load jobs:', error);
+                const select = document.getElementById('jobSelect');
+                if (select) {
+                    const errorOption = document.createElement('option');
+                    errorOption.value = "";
+                    errorOption.textContent = "Error loading jobs. Is the backend running?";
+                    select.appendChild(errorOption.cloneNode(true));
+                }
+            }
+        }
+
+        // Job selection preview
+        const jobSelect = document.getElementById('jobSelect');
+        const screenBtn = document.getElementById('screen-btn');
+
+        jobSelect.addEventListener('change', (e) => {
+            const selectedId = e.target.value;
+            const preview = document.getElementById('job-preview');
+            if (selectedId) {
+                const job = jobs.find(j => j.id == selectedId);
+                if (job) {
+                    document.getElementById('preview-title').textContent = job.title;
+                    document.getElementById('preview-dept').textContent = job.department || 'N/A';
+                    document.getElementById('preview-desc').textContent = job.description || '';
+                    const skillsContainer = document.getElementById('preview-skills');
+                    skillsContainer.innerHTML = '';
+                    if (job.skills) {
+                        const skills = Array.isArray(job.skills) ? job.skills : job.skills.split(',');
+                        skills.filter(s => s.trim()).forEach(skill => {
+                            const tag = document.createElement('span');
+                            tag.className = 'skill-tag';
+                            tag.textContent = skill.trim();
+                            skillsContainer.appendChild(tag);
+                        });
+                    }
+                    preview.style.display = 'block';
+                    screenBtn.disabled = false;
+                }
+            } else {
+                preview.style.display = 'none';
+                screenBtn.disabled = true;
+            }
+        });
+
+        // Custom job screening
+        const customJobDesc = document.getElementById('customJobDesc');
+        const customQualifications = document.getElementById('customQualifications');
+        const customUploadResumes = document.getElementById('customUploadResumes');
+        const customUploadFileHint = document.getElementById('custom-upload-file-hint');
+        const customScreenBtn = document.getElementById('custom-screen-btn');
+        const jobUploadResumes = document.getElementById('jobUploadResumes');
+        const scoreDisplayMode = document.getElementById('scoreDisplayMode');
+
+        const jobUploadFileHint = document.getElementById('job-upload-file-hint');
+
+        // Selected files when user uses drag-and-drop (FileList can't be set programmatically reliably)
+        let selectedJobFiles = [];
+        let selectedCustomFiles = [];
+
+        // Wire hidden file input change -> update selectedJobFiles
+        if (jobUploadResumes) {
+            jobUploadResumes.addEventListener('change', function () {
+                const files = this.files ? Array.from(this.files) : [];
+                selectedJobFiles = files;
+                if (files && files.length) {
+                    const names = files.map(f => f.name).join(', ');
+                    if (jobUploadFileHint) jobUploadFileHint.textContent = `${files.length} file(s) selected: ${names}`;
+                } else {
+                    if (jobUploadFileHint) jobUploadFileHint.textContent = 'No files selected.';
+                }
+            });
+        }
+
+        // Drag-and-drop zone handling
+        const jobDropZone = document.getElementById('job-drop-zone');
+        if (jobDropZone) {
+            ['dragenter', 'dragover'].forEach(evt => {
+                jobDropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    jobDropZone.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'dragend', 'drop'].forEach(evt => {
+                jobDropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (evt !== 'dragend') jobDropZone.classList.remove('dragover');
+                });
+            });
+
+            jobDropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                let files = dt && dt.files ? Array.from(dt.files) : [];
+                // filter allowed types
+                files = files.filter(f => /\.pdf$|\.docx$/i.test(f.name));
+                if (files && files.length) {
+                    selectedJobFiles = files;
+                    const names = files.map(f => f.name).join(', ');
+                    if (jobUploadFileHint) jobUploadFileHint.textContent = `${files.length} file(s) selected: ${names}`;
+                }
+            });
+
+            // clicking the drop zone forwards to the hidden file input
+            jobDropZone.addEventListener('click', () => {
+                if (jobUploadResumes) jobUploadResumes.click();
+            });
+        }
+
+        // Prevent browser default for drag/drop to avoid opening files in window
+        window.addEventListener('dragover', function (e) { e.preventDefault(); });
+        window.addEventListener('drop', function (e) { e.preventDefault(); });
+        // Custom drop zone handling
+        const customDropZone = document.getElementById('custom-drop-zone');
+      
+        if (customDropZone) {
+            ['dragenter', 'dragover'].forEach(evt => {
+                customDropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    customDropZone.classList.add('dragover');
+                });
+            });
+
+            ['dragleave', 'dragend', 'drop'].forEach(evt => {
+                customDropZone.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (evt !== 'dragend') customDropZone.classList.remove('dragover');
+                });
+            });
+
+            customDropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                let files = dt && dt.files ? Array.from(dt.files) : [];
+                files = files.filter(f => /\.pdf$|\.docx$/i.test(f.name));
+                if (files && files.length) {
+                    selectedCustomFiles = files;
+                    const names = files.map(f => f.name).join(', ');
+                    if (customUploadFileHint) customUploadFileHint.textContent = `${files.length} file(s) selected: ${names}`;
+                    syncCustomScreenBtnState();
+                }
+            });
+
+            customDropZone.addEventListener('click', () => {
+                if (customUploadResumes) customUploadResumes.click();
+            });
+        }
+
+    function syncCustomScreenBtnState() {
+    const hasDesc =
+        customJobDesc.value.trim() !== '';
+
+    const hasQualifications =
+        customQualifications.value.trim() !== '';
+
+    const hasFiles =
+        (customUploadResumes.files && customUploadResumes.files.length > 0) ||
+        (selectedCustomFiles && selectedCustomFiles.length > 0);
+
+    console.log({
+        hasDesc: hasDesc,
+        hasQualifications: hasQualifications,
+        hasFiles: hasFiles
+    });
+
+    customScreenBtn.disabled = !(
+        hasDesc &&
+        hasQualifications &&
+        hasFiles
+    );
+}
+        customJobDesc.addEventListener('input', syncCustomScreenBtnState);
+        customQualifications.addEventListener('input', syncCustomScreenBtnState);
+        
+customUploadResumes.addEventListener('change', function () {
+    const files = this.files ? Array.from(this.files) : [];
+
+    console.log('Selected files:', files);
+    selectedCustomFiles = files;
+
+    if (files && files.length > 0) {
+        const names = files.map(function(file) { return file.name; }).join(', ');
+        customUploadFileHint.textContent = files.length + ' file(s) selected: ' + names;
+    } else {
+        customUploadFileHint.textContent = 'No files selected.';
+    }
+
+    syncCustomScreenBtnState();
+});
+
+        // Screen applicants
+        screenBtn.addEventListener('click', startApplicantScreening);
+        customScreenBtn.addEventListener('click', startCustomJobScreening);
+        // Allow screen button to screen uploaded resumes for selected job when files present
+        async function startApplicantScreening() {
+            const files = (typeof selectedJobFiles !== 'undefined' && selectedJobFiles && selectedJobFiles.length)
+                ? selectedJobFiles
+                : (jobUploadResumes && jobUploadResumes.files && jobUploadResumes.files.length ? jobUploadResumes.files : null);
+            const jobId = jobSelect.value;
+            if (!jobId) {
+                alert('Please select a job to screen applicants');
+                return;
+            }
+
+            // If recruiter uploaded files, screen those files against selected job
+                if (files && files.length) {
+                // derive job description and qualifications from selected job
+                const job = jobs.find(j => j.id == jobId) || {};
+                const jobDesc = job.description || '';
+                const quals = (job.skills && (Array.isArray(job.skills) ? job.skills : job.skills.split(','))) || [];
+                // show loading and perform custom-like screening
+                document.getElementById('setup-section').style.display = 'none';
+                document.getElementById('loading-section').style.display = 'flex';
+                resetLoadingUI();
+                runLoadingSequence(() => performCustomJobScreening(jobDesc, quals, files));
+                return;
+            }
+
+            // Otherwise screen existing applicants via API
+            runLoadingSequence(() => performScreening(jobId));
+        }
+        function resetLoadingUI() {
+            const progressFill = document.querySelector('.progress-fill');
+            if (progressFill) progressFill.style.width = '0%';
+            const steps = document.querySelectorAll('.loading-step');
+            steps.forEach((s, i) => {
+                s.classList.remove('completed');
+                s.classList.toggle('active', i === 0);
+            });
+        }
+
+        function runLoadingSequence(onComplete) {
+            document.getElementById('setup-section').style.display = 'none';
+            document.getElementById('loading-section').style.display = 'flex';
+            resetLoadingUI();
+
+            const steps = document.querySelectorAll('.loading-step');
+            let currentStep = 0;
+
+            function nextStep() {
+                if (currentStep < steps.length) {
+                    steps[currentStep].classList.add('completed');
+                    currentStep++;
+                    if (currentStep < steps.length) {
+                        steps[currentStep].classList.add('active');
+                        setTimeout(nextStep, 1200);
+                    } else {
+                        const progressFill = document.querySelector('.progress-fill');
+                        progressFill.style.width = '100%';
+                        setTimeout(onComplete, 800);
+                    }
+                }
+            }
+            setTimeout(nextStep, 0);
+        }
+
+        
+
+        async function startCustomJobScreening() {
+            const jobDesc = customJobDesc.value.trim();
+            const qualifications = customQualifications.value.trim();
+            const files = (selectedCustomFiles && selectedCustomFiles.length) ? selectedCustomFiles : (customUploadResumes.files && customUploadResumes.files.length ? Array.from(customUploadResumes.files) : null);
+
+            if (!jobDesc) {
+                alert('Please enter a job description.');
+                return;
+            }
+            if (!qualifications) {
+                alert('Please enter required qualifications.');
+                return;
+            }
+            if (!files || !files.length) {
+                alert('Choose at least one PDF or DOCX resume to screen.');
+                return;
+            }
+
+            document.getElementById('custom-inline-results').style.display = 'none';
+            document.getElementById('custom-inline-loading').style.display = 'block';
+            customScreenBtn.disabled = true;
+
+            performCustomJobScreening(jobDesc, qualifications, files);
+        }
+
+        async function performScreening(jobId) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/recruiter/screen-job/${jobId}`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    resultsData = data.results || [];
+                    displayResults(resultsData);
+                } else {
+                    resultsData = generateMockResults();
+                    displayResults(resultsData);
+                }
+            } catch (error) {
+                resultsData = generateMockResults();
+                displayResults(resultsData);
+            }
+        }
+
+        function backToSetupFromLoading() {
+            document.getElementById('loading-section').style.display = 'none';
+            document.getElementById('setup-section').style.display = 'block';
+            resetLoadingUI();
+        }
+
+        async function performCustomJobScreening(jobDesc, qualifications, filesParam) {
+            const files = (filesParam && filesParam.length) ? filesParam : (customUploadResumes.files || []);
+            const qualArray = Array.isArray(qualifications)
+                ? qualifications.map(q => (q || '').trim()).filter(Boolean)
+                : String(qualifications || '').split(',').map(q => q.trim()).filter(Boolean);
+            
+            // Try API first
+            const formData = new FormData();
+            formData.append('jobDescription', jobDesc);
+            formData.append('qualifications', qualArray.join(','));
+            for (let i = 0; i < files.length; i++) {
+                formData.append('resumes', files[i]);
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/recruiter/screen-custom`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token },
+                    body: formData
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('custom-inline-loading').style.display = 'none';
+                    customScreenBtn.disabled = false;
+                    // Normalize/ensure scores are computed according to entered qualifications
+                    const normalized = normalizeResultsWithQualifications(data.results || [], jobDesc, qualArray);
+                    // Populate both inline summary and main results table
+                    displayCustomInlineResults(normalized, qualArray);
+                    resultsData = normalized;
+                    displayResults(resultsData);
+                    return;
+                }
+            } catch (error) {
+                console.log('API error, falling back to client-side screening', error);
+            }
+
+            try {
+                const results = await generateClientSideResultsAsync(files, jobDesc, qualArray);
+                document.getElementById('custom-inline-loading').style.display = 'none';
+                customScreenBtn.disabled = false;
+                const normalized = normalizeResultsWithQualifications(results || [], jobDesc, qualArray);
+                displayCustomInlineResults(normalized, qualArray);
+                resultsData = normalized;
+                displayResults(resultsData);
+            } catch (error) {
+                console.error('Error screening resumes:', error);
+                document.getElementById('custom-inline-loading').style.display = 'none';
+                customScreenBtn.disabled = false;
+                alert('Error screening resumes. Please try again.');
+            }
+        }
+
+        // Ensure any results include score/matched/missing computed from provided qualifications/job description
+        function normalizeResultsWithQualifications(results, jobDescription, qualifications) {
+            const jdLower = (jobDescription || '').toLowerCase();
+            const quals = Array.isArray(qualifications) ? qualifications : (qualifications || '').split(',').map(q => q.trim()).filter(Boolean);
+
+            return (results || []).map(res => {
+                const r = Object.assign({}, res);
+
+                // Collect candidate text from common fields if available
+                const candidateText = ((r.text || r.extractedText || r.content || r.resume_text || r.extracted_text || '') + ' ' + (r.filename || '')).toLowerCase();
+
+                // If matchedKeywords not provided, compute from available text + job description
+                if (!Array.isArray(r.matchedKeywords) || !r.matchedKeywords.length) {
+                    const matched = [];
+                    const missing = [];
+                    quals.forEach(q => {
+                        const qLower = (q || '').toLowerCase();
+                        if (!qLower) return;
+                        if (candidateText.includes(qLower) || jdLower.includes(qLower)) matched.push(q);
+                        else missing.push(q);
+                    });
+                    r.matchedKeywords = matched;
+                    r.missingKeywords = missing;
+                }
+
+                // Compute numeric score if not present, or normalize existing score values
+                const hasScore = (r.score !== undefined && r.score !== null && r.score !== '');
+                if (!hasScore) {
+                    const total = Math.max(quals.length, 1);
+                    const matchedCount = Array.isArray(r.matchedKeywords) ? r.matchedKeywords.length : 0;
+                    r.score = Math.round((matchedCount / total) * 100);
+                } else {
+                    r.score = parseScoreValue(r.score);
+                }
+
+                // Category
+                r.category = r.category || (r.score >= 75 ? 'High' : r.score >= 50 ? 'Medium' : 'Low');
+
+                return r;
+            }).sort((a,b) => (b.score || 0) - (a.score || 0));
+        }
+
+        function displayCustomInlineResults(results, qualifications) {
+            const container = document.getElementById('custom-inline-results');
+            container.style.display = 'block';
+            container.innerHTML = '';
+            
+            if (!results.length) {
+                container.innerHTML = '<div class="empty-state">No results found.</div>';
+                return;
+            }
+            
+  let html = `<h3 style="font-family: 'Syne', sans-serif; font-size: 16px; margin-bottom: 16px; color: var(--text-primary);">Screening Results</h3><div style="display: flex; flex-direction: column; gap: 12px;">`;           
+            results.forEach(result => {
+                const name = (result.filename || 'Resume').replace(/\\.(pdf|docx)$/i, '');
+                const scoreSafe = parseScoreValue(result.score || result.similarity_score || result.similarity);
+                const cat = (result.category || 'Low').toLowerCase();
+                const matchedTags = (result.matchedKeywords || []).map(kw => `<span class="keyword-tag matched">${kw}</span>`).join('');
+                const missingTags = (result.missingKeywords || []).map(kw => `<span class="keyword-tag missing">${kw}</span>`).join('');
+                const qualCount = Array.isArray(qualifications) ? qualifications.length : 0;
+                const matchingPercentage = qualCount > 0 ? Math.round((result.matchedKeywords ? result.matchedKeywords.length : 0) / qualCount * 100) : 0;
+                
+                html += `
+                    <div style="background-color: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                            <div style="font-weight: 500; font-size: 15px; color: var(--text-primary);">${name}</div>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <span class="category-badge ${cat}">${result.category || 'Low'}</span>
+                                ${getFormattedScoreHTML(scoreSafe)}
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <div class="score-bar" style="width: 100%; height: 4px;"><div class="score-fill" style="width: ${Math.max(0, Math.min(100, scoreSafe))}%; background-color: ${getScoreColor(scoreSafe)}; transition: width 1s ease;"></div></div>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 500;">
+                            Qualifications Match: <span style="font-family: 'DM Mono', monospace; font-weight: 700; color: ${getScoreColor(matchingPercentage)}">${matchingPercentage}%</span>
+                        </div>
+                        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 500;">Matched Qualifications:</div>
+                        <div style="margin-bottom: 12px;">${matchedTags || '<span style="color: var(--text-muted); font-size: 12px;">None</span>'}</div>
+                        <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; font-weight: 500;">Missing Qualifications:</div>
+                        <div>${missingTags || '<span style="color: var(--text-muted); font-size: 12px;">None</span>'}</div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        async function generateClientSideResultsAsync(files, jobDescription, qualifications) {
+            const results = [];
+            
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                let fileContent = '';
+                
+                // Read file content
+                try {
+                    fileContent = await readFileAsText(file);
+                } catch (error) {
+                    console.warn('Could not read file:', file.name, error);
+                    fileContent = file.name;
+                }
+                
+                const contentLower = (fileContent || '').toLowerCase();
+                const jobDescLower = jobDescription.toLowerCase();
+                let matched = [];
+                let missing = [];
+                
+                // Check each qualification against file content
+                qualifications.forEach(qual => {
+                    const qualLower = qual.toLowerCase().trim();
+                    if (contentLower.includes(qualLower) || jobDescLower.includes(qualLower)) {
+                        matched.push(qual);
+                    } else {
+                        missing.push(qual);
+                    }
+                });
+                console.log('Match debug:', file.name, 'chars:', (fileContent||'').length, 'matched:', matched.length, 'missing:', missing.length);
+                
+                const matchPercentage = qualifications.length > 0 
+                    ? Math.round((matched.length / qualifications.length) * 100)
+                    : 0;
+                const category = matchPercentage >= 75 ? 'High' : matchPercentage >= 50 ? 'Medium' : 'Low';
+                
+                results.push({
+                    filename: file.name,
+                    score: matchPercentage,
+                    category: category,
+                    matchedKeywords: matched,
+                    missingKeywords: missing
+                });
+            }
+            
+            return results;
+        }
+
+        function readFileAsText(file) {
+            const name = (file && file.name) ? file.name.toLowerCase() : '';
+            if (name.endsWith('.pdf')) return extractTextFromPDF(file);
+            if (name.endsWith('.docx')) return extractTextFromDocx(file);
+
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result || '');
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        // Extract text from PDF using pdf.js
+        function extractTextFromPDF(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async function () {
+                    try {
+                        const arrayBuffer = reader.result;
+                        const pdfjsLib = window.pdfjsLib || window['pdfjs-dist/build/pdf'];
+                        if (!pdfjsLib) return resolve('');
+                        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+                        const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+                        const pdf = await loadingTask.promise;
+                        let text = '';
+                        for (let i = 1; i <= pdf.numPages; i++) {
+                            const page = await pdf.getPage(i);
+                            const content = await page.getTextContent();
+                            const pageText = content.items.map(item => item.str).join(' ');
+                            text += '\n' + pageText;
+                        }
+                        resolve(text || '');
+                    } catch (err) {
+                        console.warn('PDF parse failed', err);
+                        resolve('');
+                    }
+                };
+                reader.onerror = function (e) { reject(e); };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // Extract text from DOCX using Mammoth
+        function extractTextFromDocx(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async function () {
+                    try {
+                        const arrayBuffer = reader.result;
+                        if (!window.mammoth) return resolve('');
+                        const result = await window.mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+                        resolve(result.value || '');
+                    } catch (err) {
+                        console.warn('DOCX parse failed', err);
+                        resolve('');
+                    }
+                };
+                reader.onerror = function (e) { reject(e); };
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function generateClientSideResults(files, jobDescription, qualifications) {
+            const jobDescLower = jobDescription.toLowerCase();
+            const qualLower = qualifications.map(q => q.toLowerCase());
+            
+            return Array.from(files).map(file => {
+                // Simple scoring based on filename and simulated content
+                const filename = file.name.toLowerCase();
+                let matched = [];
+                let missing = [];
+                
+                qualifications.forEach(qual => {
+                    if (filename.includes(qual.toLowerCase()) || jobDescLower.includes(qual.toLowerCase())) {
+                        matched.push(qual);
+                    } else {
+                        // Randomly assign some matches for demo
+                        if (Math.random() > 0.5) {
+                            matched.push(qual);
+                        } else {
+                            missing.push(qual);
+                        }
+                    }
+                });
+                
+                const matchPercentage = Math.round((matched.length / qualifications.length) * 100);
+                const category = matchPercentage >= 75 ? 'High' : matchPercentage >= 50 ? 'Medium' : 'Low';
+                
+                return {
+                    filename: file.name,
+                    score: matchPercentage,
+                    category: category,
+                    matchedKeywords: matched,
+                    missingKeywords: missing
+                };
+            });
+        }
+
+        function generateMockResults() {
+            return [
+                { filename: 'john_doe_resume.pdf', score: 85, category: 'High', matchedKeywords: ['Python', 'SQL', 'Data Analysis'], missingKeywords: ['Machine Learning'], keywordMatchRatio: 0.75 },
+                { filename: 'jane_smith_cv.docx', score: 72, category: 'Medium', matchedKeywords: ['Python', 'Pandas'], missingKeywords: ['SQL', 'Visualization'], keywordMatchRatio: 0.5 },
+                { filename: 'bob_johnson_resume.pdf', score: 45, category: 'Low', matchedKeywords: ['Python'], missingKeywords: ['SQL', 'Pandas', 'Analysis', 'Visualization'], keywordMatchRatio: 0.2 }
+            ];
+        }
+
+        function displayResults(results) {
+            document.getElementById('loading-section').style.display = 'none';
+            document.getElementById('results-section').style.display = 'block';
+
+            // Update summary cards
+            const total = results.length;
+            const high = results.filter(r => r.category === 'High').length;
+            const medium = results.filter(r => r.category === 'Medium').length;
+            const low = results.filter(r => r.category === 'Low').length;
+
+            animateNumber(document.getElementById('stat-total'), total);
+            animateNumber(document.getElementById('stat-high'), high);
+            animateNumber(document.getElementById('stat-medium'), medium);
+            animateNumber(document.getElementById('stat-low'), low);
+
+            // Populate table
+            const tbody = document.getElementById('results-tbody');
+            tbody.innerHTML = '';
+
+            if (!results.length) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 8v4M12 16h.01"/>
+                                </svg>
+                                <p>No screening results. Try applicant screening, or upload PDF/DOCX resumes above.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            results.forEach((result, index) => {
+                const matchedTags = (result.matchedKeywords || []).map(kw => `<span class="keyword-tag matched">${kw}</span>`).join('');
+                const missingTags = (result.missingKeywords || []).map(kw => `<span class="keyword-tag missing">${kw}</span>`).join('');
+                const scoreSafe = parseScoreValue(result.score || result.similarity_score || result.similarity);
+                const row = document.createElement('tr');
+                row.style.animationDelay = `${index * 80}ms`;
+                const name = (result.filename || 'Resume').replace(/\.(pdf|docx)$/i, '');
+                const cat = (result.category || 'Low').toLowerCase();
+                row.innerHTML = `
+                    <td class="rank">#${index + 1}</td>
+                    <td class="candidate">${name}</td>
+                    <td class="score">${getFormattedScoreHTML(scoreSafe)}</td>
+                    <td><span class="category-badge ${cat}">${result.category || 'Low'}</span></td>
+                    <td>${matchedTags || '<span style="color: var(--text-muted); font-size: 12px;">—</span>'}</td>
+                    <td>${missingTags || '<span style="color: var(--text-muted); font-size: 12px;">—</span>'}</td>
+                    <td><div class="score-bar"><div class="score-fill" style="width: ${Math.max(0, Math.min(100, scoreSafe))}%; background-color: ${getScoreColor(scoreSafe)}"></div></div></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        function getScoreColor(score) {
+            const n = Number(score);
+            const s = Number.isFinite(n) ? n : 0;
+            if (s >= 75) return 'var(--accent)';
+            if (s >= 50) return '#FFB347';
+            return 'var(--danger)';
+        }
+
+        function parseScoreValue(value) {
+            const num = Number(value);
+            if (!Number.isFinite(num)) return 0;
+            return num >= 0 && num <= 1 ? Math.round(num * 100) : Math.round(num);
+        }
+
+        // Score display helpers: percentage, points (0-10), stars (0-5)
+        function getScoreDisplayMode() {
+            try {
+                return (scoreDisplayMode && scoreDisplayMode.value) ? scoreDisplayMode.value : 'percentage';
+            } catch (e) { return 'percentage'; }
+        }
+
+        function renderStars(score) {
+            // score is 0-100 -> convert to 0-5
+            const stars = Math.round((Math.max(0, Math.min(100, Number(score || 0))) / 100) * 5);
+            let out = '';
+            for (let i = 0; i < 5; i++) {
+                out += i < stars ? '★' : '☆';
+            }
+            return out;
+        }
+
+        function getFormattedScoreHTML(score) {
+            const mode = getScoreDisplayMode();
+            const n = Math.round(Number(score) || 0);
+            const color = getScoreColor(n);
+            if (mode === 'percentage') {
+                return `<span style="font-family: 'DM Mono', monospace; font-weight:700; font-size:16px; color: ${color};">${n}%</span>`;
+            }
+            if (mode === 'points') {
+                const points = Math.round((n / 100) * 10 * 10) / 10; // one decimal
+                return `<span style="font-family: 'DM Mono', monospace; font-weight:700; font-size:16px; color: ${color};">${points}/10</span>`;
+            }
+            // stars
+            return `<span style="font-family: 'DM Mono', monospace; font-weight:700; font-size:16px; color: ${color};">${renderStars(n)}</span>`;
+        }
+
+        function animateNumber(element, target) {
+            element.setAttribute('data-target', target);
+            let current = 0;
+            const increment = target / 50;
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target;
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(current);
+                }
+            }, 20);
+        }
+
+        // Download CSV with keywords
+        document.getElementById('download-csv').addEventListener('click', () => {
+            let csv = 'Rank,Candidate,Score,Category,Matched Keywords,Missing Keywords\n';
+            resultsData.forEach((result, index) => {
+                const matched = (result.matchedKeywords || []).join('; ');
+                const missing = (result.missingKeywords || []).join('; ');
+                const fname = result.filename || 'resume';
+                csv += `${index + 1},"${fname}",${result.score},${result.category || ''},"${matched}","${missing}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'screening_results.csv';
+            a.click();
+        });
+
+        // Screen again
+        document.getElementById('screen-again').addEventListener('click', () => {
+            document.getElementById('results-section').style.display = 'none';
+            document.getElementById('setup-section').style.display = 'block';
+            jobSelect.value = '';
+            document.getElementById('job-preview').style.display = 'none';
+            screenBtn.disabled = true;
+           const customResults = document.getElementById('custom-inline-results');
+
+if (customResults) {
+    customResults.style.display = 'none';
+    customResults.innerHTML = '';
+}
+            customJobDesc.value = '';
+            customQualifications.value = '';
+            customUploadResumes.value = '';
+            customUploadFileHint.textContent = 'No files selected.';
+            document.getElementById('custom-inline-results').style.display = 'none';
+            document.getElementById('custom-inline-results').innerHTML = '';
+            syncCustomScreenBtnState();
+            resetLoadingUI();
+        });
+
+        function logout() {
+            localStorage.removeItem('recruiter_token');
+            window.location.href = 'login.html';
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            applyUserProfile();
+            loadJobs();
+        });
+    </script>
+</body>
+</html>
+

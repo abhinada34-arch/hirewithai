@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruiter Login - HireSmart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="../shared/config.js"></script>
+    <style>
+        /* CSS Variables */
+        :root {
+            --bg-base: #080B12;
+            --bg-surface: #0F1420;
+            --bg-card: #141926;
+            --bg-input: #0C0F1A;
+            --accent: #00C9A7;
+            --accent-dim: rgba(0,201,167,0.10);
+            --accent-glow: rgba(0,201,167,0.22);
+            --text-primary: #E8ECF4;
+            --text-secondary: #7A8499;
+            --text-muted: #4A5268;
+            --border: rgba(255,255,255,0.07);
+            --border-input: rgba(255,255,255,0.10);
+            --border-focus: rgba(0,201,167,0.55);
+            --danger: #FF4D6D;
+            --danger-dim: rgba(255,77,109,0.12);
+        }
+
+        /* Reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes drift {
+            0%, 100% {
+                transform: translate(0, 0);
+            }
+            50% {
+                transform: translate(30px, -40px);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-8px);
+            }
+            75% {
+                transform: translateX(8px);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Layout */
+        .auth-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            height: 100vh;
+        }
+
+        /* Left Panel - Branding */
+        .branding-panel {
+            background-color: var(--bg-surface);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 60px;
+            overflow: hidden;
+        }
+
+        .branding-panel::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(0,201,167,0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            animation: drift 8s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        .branding-panel::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 32px;
+            color: var(--accent);
+            margin-bottom: 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo::before {
+            content: '●';
+            margin-right: 12px;
+            box-shadow: 0 0 8px var(--accent);
+        }
+
+        .logo-divider {
+            width: 40px;
+            height: 1px;
+            background-color: var(--accent);
+            margin-bottom: 32px;
+        }
+
+        .headline {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 42px;
+            line-height: 1.2;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .subtext {
+            font-size: 16px;
+            color: var(--text-secondary);
+            max-width: 340px;
+            margin-bottom: 32px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .features {
+            position: relative;
+            z-index: 1;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+        }
+
+        .feature-item:nth-child(1) { animation-delay: 0ms; }
+        .feature-item:nth-child(2) { animation-delay: 100ms; }
+        .feature-item:nth-child(3) { animation-delay: 200ms; }
+
+        .feature-icon {
+            color: var(--accent);
+            margin-right: 10px;
+            font-size: 16px;
+        }
+
+        .copyright {
+            position: absolute;
+            bottom: 24px;
+            left: 60px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Right Panel - Login Form */
+        .login-panel {
+            background-color: var(--bg-base);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .portal-badge {
+            display: inline-block;
+            background-color: var(--accent-dim);
+            border: 1px solid var(--border-focus);
+            color: var(--accent);
+            border-radius: 20px;
+            padding: 5px 14px;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 16px;
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+        }
+
+        .login-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 30px;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+            animation-delay: 60ms;
+        }
+
+        .login-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 32px;
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+            animation-delay: 120ms;
+        }
+
+        .login-form {
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+            animation-delay: 200ms;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: var(--accent);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 13px 16px 13px 44px;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-input);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .password-toggle:hover {
+            color: var(--accent);
+        }
+
+        .form-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .remember-me {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .custom-checkbox {
+            width: 16px;
+            height: 16px;
+            border: 1px solid var(--border-input);
+            border-radius: 4px;
+            margin-right: 8px;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .custom-checkbox.checked {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .custom-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--bg-base);
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .forgot-password {
+            font-size: 12px;
+            color: var(--accent);
+            text-decoration: none;
+            transition: text-decoration 0.2s ease;
+        }
+
+        .forgot-password:hover {
+            text-decoration: underline;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--accent);
+            color: #080B12;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 16px;
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+            animation-delay: 280ms;
+        }
+
+        .login-button:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .login-button:active {
+            transform: translateY(0);
+        }
+
+        .login-button:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #080B12;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 8px;
+        }
+
+        .error-banner {
+            background-color: var(--danger-dim);
+            border: 1px solid var(--danger);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--danger);
+            font-size: 12px;
+            margin-bottom: 16px;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+
+        .error-banner.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .register-link {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .register-link a {
+            color: var(--accent);
+            text-decoration: none;
+            transition: text-decoration 0.2s ease;
+        }
+
+        .register-link a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .auth-container {
+                grid-template-columns: 1fr;
+            }
+
+            .branding-panel {
+                display: none;
+            }
+
+            .login-panel {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="branding-panel">
+            <div class="logo">HireSmart</div>
+            <div class="logo-divider"></div>
+            <h1 class="headline">Hire smarter,<br>faster.</h1>
+            <p class="subtext">AI-powered resume screening that finds your best candidates instantly.</p>
+            <div class="features">
+                <div class="feature-item">
+                    <span class="feature-icon">✓</span>
+                    TF-IDF + Cosine similarity scoring
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">✓</span>
+                    Rank 100 resumes in under 30 seconds
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">✓</span>
+                    Unbiased, data-driven shortlisting
+                </div>
+            </div>
+            <div class="copyright">© 2026 HireSmart · AI-Powered Hiring</div>
+        </div>
+        <div class="login-panel">
+            <div class="login-card">
+                <div class="portal-badge">Recruiter Portal</div>
+                <h2 class="login-title">Welcome back</h2>
+                <p class="login-subtitle">Sign in to your recruiter account</p>
+
+                <div class="error-banner" id="error-banner">
+                    ✕ Invalid email or password. Please try again.
+                </div>
+
+                <form class="login-form" id="login-form">
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email Address</label>
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 8L10.5 13.5C11.1667 14 12 14 12.5 13.5L21 8M5 19H19C20.1046 19 21 18.1046 21 17V7C21 5.89543 20.1046 5 19 5H5C3.89543 5 3 5.89543 3 7V17C3 18.1046 3.89543 19 5 19Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <input type="email" id="email" class="form-input" placeholder="your@email.com" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-wrapper">
+                            <svg class="input-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke="currentColor" stroke-width="2"/>
+                                <circle cx="12" cy="16" r="1" stroke="currentColor" stroke-width="2"/>
+                                <path d="M7 11V7C7 4.23858 9.23858 2 12 2C14.7614 2 17 4.23858 17 7V11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <input type="password" id="password" class="form-input" placeholder="Enter your password" required>
+                            <svg class="password-toggle" id="password-toggle" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="form-options">
+                        <label class="remember-me">
+                            <div class="custom-checkbox" id="remember-checkbox"></div>
+                            Remember me
+                        </label>
+                        <a href="#" class="forgot-password">Forgot password?</a>
+                    </div>
+
+                    <button type="submit" class="login-button" id="login-button">
+                        Sign In
+                    </button>
+                </form>
+
+                <div class="register-link">
+                    Don't have an account? <a href="register.html">Register →</a>
+                </div>
+                <div class="register-link" style="margin-top:8px">
+                    <a href="../index.html">← Home</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('login-form');
+        const loginButton = document.getElementById('login-button');
+        const errorBanner = document.getElementById('error-banner');
+        const passwordInput = document.getElementById('password');
+        const passwordToggle = document.getElementById('password-toggle');
+        const rememberCheckbox = document.getElementById('remember-checkbox');
+
+        // Password toggle
+        passwordToggle.addEventListener('click', () => {
+            const type = passwordInput.type === 'password' ? 'text' : 'password';
+            passwordInput.type = type;
+            passwordToggle.innerHTML = type === 'password' ?
+                `<path d="M1 12C1 12 5 4 12 4C19 4 23 12 23 12C23 12 19 20 12 20C5 20 1 12 1 12Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                 <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>` :
+                `<path d="M2.99902 3L20.999 21M9.8433 9.91364C9.32066 10.4536 8.99902 11.1892 8.99902 12C8.99902 13.6569 10.3422 15 12 15C12.8215 15 13.5667 14.669 14.1086 14.133M6.49902 6.5C4.99902 7.5 3.99902 9.5 3.99902 12C3.99902 16.9706 8.02944 21 12.999 21C15.999 21 18.499 19.5 19.999 17.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+        });
+
+        // Remember me checkbox
+        rememberCheckbox.addEventListener('click', () => {
+            rememberCheckbox.classList.toggle('checked');
+        });
+
+        // Form submission
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            if (!email || !password) {
+                showError();
+                return;
+            }
+
+            // Loading state
+            loginButton.innerHTML = '<span class="spinner"></span> Signing in...';
+            loginButton.disabled = true;
+            errorBanner.classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, role: 'recruiter' })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    localStorage.setItem('recruiter_token', data.token);
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showError(data.error || 'Sign in failed');
+                }
+            } catch (error) {
+                showError('Network error. Try again.');
+            } finally {
+                loginButton.innerHTML = 'Sign In';
+                loginButton.disabled = false;
+            }
+        });
+
+        function showError(message) {
+            if (message) {
+                errorBanner.textContent = '✕ ' + message;
+            } else {
+                errorBanner.textContent = '✕ Invalid email or password. Please try again.';
+            }
+            errorBanner.classList.add('show');
+            loginForm.style.animation = 'shake 0.5s ease';
+            setTimeout(() => {
+                loginForm.style.animation = '';
+            }, 500);
+        }
+    </script>
+</body>
+</html>

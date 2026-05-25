@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recruiter Register — HireSmart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/register-step1.css">
+  <script src="../shared/config.js"></script>
+</head>
+<body class="recruiter-theme">
+  <div class="card">
+    <h1>Create recruiter account</h1>
+    <p class="sub">We will email you a code to verify this address.</p>
+
+    <label for="name">Full name</label>
+    <input type="text" id="name" autocomplete="name" placeholder="Your name">
+
+    <label for="email">Work email</label>
+    <input type="email" id="email" autocomplete="email" placeholder="you@company.com">
+
+    <button type="button" class="main" id="btnSend">Send verification code</button>
+    <div class="msg" id="err" style="color:var(--danger);min-height:1.25em"></div>
+
+    <div class="links">
+      <a href="login.html">Already registered? Login</a>
+      ·
+      <a href="../index.html">Home</a>
+    </div>
+  </div>
+
+  <script>
+    const DRAFT_KEY = 'regDraft';
+    const VERIFY_FLAG = 'regEmailVerified';
+
+    (function init() {
+      sessionStorage.removeItem(VERIFY_FLAG);
+      try {
+        const d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+        if (d && d.portal === 'recruiter') {
+          document.getElementById('name').value = d.name || '';
+          document.getElementById('email').value = d.email || '';
+        }
+      } catch (_) {}
+    })();
+
+    function showErr(t) {
+      document.getElementById('err').textContent = t || '';
+    }
+
+    document.getElementById('btnSend').addEventListener('click', async () => {
+      showErr('');
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      if (!name) {
+        showErr('Please enter your name');
+        return;
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showErr('Please enter a valid email');
+        return;
+      }
+      const btn = document.getElementById('btnSend');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          let t = data.error || 'Could not send code';
+          if (data.hint) t += ' ' + data.hint;
+          if (data.detail) t += ' (' + data.detail + ')';
+          showErr(t);
+          return;
+        }
+        if (data.devOtp) {
+          try {
+            sessionStorage.setItem('regDevOtp', String(data.devOtp));
+          } catch (_) {}
+        }
+        sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+          portal: 'recruiter',
+          role: 'recruiter',
+          name,
+          email
+        }));
+        window.location.href = '../shared/otp-verification.html';
+      } catch (e) {
+        showErr(e.message || 'Network error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

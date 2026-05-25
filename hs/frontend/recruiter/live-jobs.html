@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Jobs - HireSmart</title>
+    <link rel="stylesheet" href="recruiter.css">
+    <script src="../shared/config.js"></script>
+</head>
+<body>
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="glow-dot">●</span> HireSmart
+        </div>
+        <div class="divider"></div>
+        <div class="user-info">
+            <div class="avatar" id="sidebar-avatar">JD</div>
+            <div class="user-details">
+                <div class="welcome" id="sidebar-welcome">Welcome, Recruiter</div>
+                <div class="email" id="sidebar-email"></div>
+        </div>
+        <nav class="nav">
+            <a href="dashboard.html" class="nav-link" data-icon="▦"><span>Dashboard</span></a>
+            <a href="post-job.html" class="nav-link" data-icon="+"><span>Post Job</span></a>
+            <a href="screen-resumes.html" class="nav-link" data-icon="◎"><span>Screen Resumes</span></a>
+            <a href="#" onclick="logout()" class="nav-link" data-icon="→"><span>Logout</span></a>
+        </nav>
+        <div class="version">v1.0.0</div>
+    </aside>
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="header-left">
+                <h1>Live Jobs</h1>
+                <div class="breadcrumb">HireSmart / Recruiter / Live Jobs</div>
+            <div id="live-clock" class="clock"></div>
+        </header>
+        <div class="separator"></div>
+        <section class="recent-jobs">
+            <div class="section-header">
+                <h2>Active Jobs from All Recruiters</h2>
+            </div>
+            <div class="table-container">
+                <table class="jobs-table">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Department</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="jobsTableBody">
+                        <tr><td colspan="4">Loading live jobs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <script>
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent = now.toLocaleString('en-GB', { weekday:'short', day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+        }
+
+        function getRecruiterPayload() {
+            const token = localStorage.getItem('recruiter_token');
+            if (!token) {
+                window.location.href = 'login.html';
+                return null;
+            }
+            try {
+                return JSON.parse(atob(token.split('.')[1]));
+            } catch (error) {
+                console.warn('Unable to parse recruiter token:', error);
+                window.location.href = 'login.html';
+                return null;
+            }
+        }
+
+        function applyUserProfile() {
+            const payload = getRecruiterPayload();
+            if (!payload) return;
+            const userName = payload.name || 'Recruiter';
+            const userEmail = payload.email || '';
+            const initials = userName.split(' ').map(part => part[0]).slice(0, 2).join('').toUpperCase();
+            document.getElementById('sidebar-welcome').textContent = `Welcome, ${userName}`;
+            document.getElementById('sidebar-email').textContent = userEmail;
+            document.getElementById('sidebar-avatar').textContent = initials;
+        }
+
+        function renderJobs(jobs) {
+            const body = document.getElementById('jobsTableBody');
+            if (!jobs.length) {
+                body.innerHTML = '<tr><td colspan="4">No live jobs available.</td></tr>';
+                return;
+            }
+            body.innerHTML = jobs.map(job => {
+                const deadline = new Date(job.deadline);
+                const status = !isNaN(deadline) && deadline >= new Date() ? 'Active' : 'Closed';
+                return `
+                    <tr>
+                        <td class="title">${job.title}</td>
+                        <td><span class="badge department">${job.department || 'N/A'}</span></td>
+                        <td class="deadline">${job.deadline || 'N/A'}</td>
+                        <td><span class="badge status ${status.toLowerCase()}">${status}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function loadLiveJobs() {
+            const payload = getRecruiterPayload();
+            if (!payload) return;
+            updateClock();
+            setInterval(updateClock, 1000);
+            const token = localStorage.getItem('recruiter_token');
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/recruiter/jobs`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (!response.ok) throw new Error('Failed to fetch jobs');
+                const jobs = await response.json();
+                const liveJobs = jobs.filter(job => {
+                    const deadline = new Date(job.deadline);
+                    return !isNaN(deadline) && deadline >= new Date();
+                });
+                renderJobs(liveJobs);
+            } catch (error) {
+                document.getElementById('jobsTableBody').innerHTML = '<tr><td colspan="4">Unable to load live jobs.</td></tr>';
+                console.error(error);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('recruiter_token');
+            window.location.href = 'login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyUserProfile();
+            loadLiveJobs();
+        });
+    </script>
+</body>
+</html>

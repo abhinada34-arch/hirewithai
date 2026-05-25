@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applicant Login - HireSmart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="applicant.css">
+    <script src="../shared/config.js"></script>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-form">
+            <h2>Welcome Back</h2>
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button onclick="login()">Login</button>
+            <div id="error" class="error"></div>
+            <p class="helper-text">Don't have an account? <a href="register.html">Register</a></p>
+            <p class="helper-text"><a href="../index.html">Home</a></p>
+        </div>
+    </div>
+    <div id="notification" class="notification"></div>
+    <script>
+        function showNotification(message, isError = false) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.className = 'notification' + (isError ? ' error' : '');
+            notif.style.display = 'block';
+            setTimeout(() => notif.style.display = 'none', 3000);
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            if (!email || !password) {
+                showNotification('Please fill all fields', true);
+                return;
+            }
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, role: 'applicant' })
+                });
+                const data = await response.json().catch(() => ({ error: 'Bad response from server' }));
+                if (response.ok) {
+                    localStorage.setItem('token', data.token);
+                    window.location.href = 'dashboard.html';
+                } else {
+                    showNotification(data.error || 'Login failed', true);
+                }
+            } catch (error) {
+                showNotification(error.message || 'Login failed', true);
+            }
+        }
+    </script>
+</body>
+</html>
+

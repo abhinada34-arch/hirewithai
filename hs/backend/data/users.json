@@ -1,0 +1,44 @@
+[
+  {
+    "id": "1776947864774",
+    "name": "snehan",
+    "email": "snehan@gmail.com",
+    "password": "$2a$10$0u6IJ1GzRu2/rQbHfK9TMuqh0N/3FLUL5N9ll1BLb7tGMhcg.g792",
+    "role": "applicant"
+  },
+  {
+    "id": "1777019820254",
+    "name": "Test User",
+    "email": "test@example.com",
+    "password": "$2a$10$8uyEciB5yyOIqabsngJt..gaArddDHW9jhhOYWEuKZ3TzYQTOW7vO",
+    "role": "applicant"
+  },
+  {
+    "id": "1777023156265",
+    "name": "Test Recruiter",
+    "email": "testrecruiter@example.com",
+    "password": "$2a$10$.FRWUXlcWFFhhGZQPkBlzef7eK/NYOBjBRUeEH7xpxPNiItvIG7WW",
+    "role": "recruiter"
+  },
+  {
+    "id": "1778751986710",
+    "name": "recruiter",
+    "email": "vivekma2007@gmail.com",
+    "password": "$2a$10$qWLtRMX8dwrAK4Do3tEQFOwxFfWhiTHEUGEQWR/dIfvP9FlvkKZaq",
+    "role": "recruiter"
+  },
+  {
+    "id": "1779531815489",
+    "name": "goutham",
+    "email": "gouthamabhi62@gmail.com",
+    "password": "$2a$10$KNqgEU3YcW.kX2MQaAFpbudyXCIXk3gjMrbHLpPaVELpp1rKfkRL2",
+    "role": "applicant"
+  },
+  {
+    "id": "1779531949862",
+    "name": "goutham",
+    "email": "abhinada34@gmail.com",
+    "password": "$2a$10$QDW5i.j6opQaTOhqStMdU.zq3e.JzciWYsbfIYEd2Xy0S1xf3BGO6",
+    "role": "recruiter"
+  }
+]

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Applicant Dashboard - HireSmart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="applicant.css">
+    <script src="../shared/config.js"></script>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="logo"><span class="logo-dot">&#9679;</span> HireSmart</div>
+            <div class="divider"></div>
+            <div class="user-info">
+                <div class="avatar" id="user-initials">A</div>
+                <div class="user-details">
+                    <div class="welcome" id="user-name">Applicant</div>
+                    <div class="email" id="user-email"></div>
+                </div>
+            </div>
+            <div class="divider"></div>
+            <nav class="nav">
+                <a href="dashboard.html" class="nav-item active">My Applications</a>
+                <a href="apply.html" class="nav-item">Apply</a>
+            </nav>
+            <div style="flex:1"></div>
+            <button class="nav-item" style="background:none;border:none;cursor:pointer;color:var(--danger);" onclick="logout()">Logout</button>
+            <div class="version">v1.0.0</div>
+        </aside>
+
+        <main class="main-content">
+            <div class="welcome">
+                <h2>Hello, <span id="userName"></span>! Your job journey starts here.</h2>
+            </div>
+            <h2 style="font-family:'Syne',sans-serif;color:var(--text-primary);margin-bottom:20px;">My Applications</h2>
+            <div class="table-container">
+                <table id="appsTable">
+                    <thead>
+                        <tr>
+                            <th style="width:25%">Job Title</th>
+                            <th style="width:20%">Department</th>
+                            <th style="width:18%">Applied Date</th>
+                            <th style="width:15%">Status</th>
+                            <th style="width:22%">Match Score</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="notification" class="notification"></div>
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) window.location.href = 'login.html';
+
+        function parseJwt(token) {
+            const base64Url = token.split('.')[1];
+            const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+            const jsonPayload = decodeURIComponent(atob(base64).split('').map(c => '%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+            return JSON.parse(jsonPayload);
+        }
+
+        function showNotification(message, isError = false) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.className = 'notification' + (isError ? ' error' : '');
+            notif.style.display = 'block';
+            setTimeout(() => notif.style.display = 'none', 3000);
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/dashboard`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        localStorage.removeItem('token');
+                        window.location.href = 'login.html';
+                        return;
+                    }
+                    throw new Error('Access denied');
+                }
+                const applications = await response.json();
+                const payload = parseJwt(token);
+                document.getElementById('userName').innerText = payload.name || 'Applicant';
+                document.getElementById('user-name').innerText = payload.name || 'Applicant';
+                document.getElementById('user-email').innerText = payload.email || '';
+                const initials = (payload.name || 'A').split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2);
+                document.getElementById('user-initials').innerText = initials;
+
+                const tbody = document.querySelector('#appsTable tbody');
+                tbody.innerHTML = '';
+                console.log('Applications received:', applications);
+                applications.forEach((app, index) => {
+                    const isEvaluated = app.score != null;
+                    const statusText = isEvaluated ? 'Completed' : 'Pending';
+                    const scoreText = isEvaluated ? app.score + '%' : '-';
+                    console.log(`Row ${index}:`, { jobTitle: app.jobTitle, department: app.department, appliedDate: app.appliedDate, statusText, scoreText });
+
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${app.jobTitle || '—'}</td>
+                        <td>${app.department || '—'}</td>
+                        <td>${app.appliedDate ? new Date(app.appliedDate).toLocaleDateString() : '-'}</td>
+                        <td>${statusText}</td>
+                        <td>${scoreText}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                showNotification('Failed to load dashboard: ' + error.message, true);
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = 'login.html';
+        }
+
+        loadDashboard();
+        setInterval(loadDashboard, 10000);
+    </script>
+</body>
+</html>
+

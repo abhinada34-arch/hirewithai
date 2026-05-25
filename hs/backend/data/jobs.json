@@ -1,0 +1,131 @@
+[
+  {
+    "id": "1",
+    "title": "Software Engineer",
+    "department": "Engineering",
+    "description": "We are looking for a skilled software engineer with experience in Node.js and Python. Responsibilities include developing web applications, integrating APIs, and working with databases.",
+    "skills": [
+      "Node.js",
+      "Python",
+      "Express",
+      "MongoDB"
+    ],
+    "experience": "3 years",
+    "deadline": "2024-12-31",
+    "datePosted": "2024-01-15T00:00:00.000Z",
+    "postedBy": "1"
+  },
+  {
+    "id": "2",
+    "title": "Data Analyst",
+    "department": "Analytics",
+    "description": "Join our team as a data analyst. Proficiency in Python, data visualization tools, and statistical analysis is required. You will analyze large datasets and provide insights.",
+    "skills": [
+      "Python",
+      "Pandas",
+      "Matplotlib",
+      "SQL"
+    ],
+    "experience": "2 years",
+    "deadline": "2024-11-30",
+    "datePosted": "2024-02-10T00:00:00.000Z",
+    "postedBy": "1"
+  },
+  {
+    "id": "3",
+    "title": "UI/UX Designer",
+    "department": "Design",
+    "description": "Creative UI/UX designer needed for web and mobile applications. Experience with design tools and user research is essential.",
+    "skills": [
+      "Figma",
+      "Adobe XD",
+      "CSS",
+      "User Research"
+    ],
+    "experience": "4 years",
+    "deadline": "2024-10-31",
+    "datePosted": "2024-03-05T00:00:00.000Z",
+    "postedBy": "1"
+  },
+  {
+    "id": "1776968982895",
+    "title": "frontend developer",
+    "department": "any department",
+    "description": "should have clarity regarding development",
+    "skills": [
+      ""
+    ],
+    "experience": "Entry level (0–1 yrs)",
+    "deadline": "2026-04-27",
+    "datePosted": "2025-04-22T10:29:42.895Z",
+    "postedBy": "1776967494737"
+  },
+  {
+    "id": "1777005538533",
+    "title": "data analyst",
+    "department": "cse",
+    "description": "need to have good knowledge on this",
+    "skills": [
+      ""
+    ],
+    "experience": "Junior (1–3 yrs)",
+    "deadline": "2026-04-26",
+    "datePosted": "2025-04-22T20:38:58.533Z",
+    "postedBy": "1776970110256"
+  },
+  {
+    "id": "1777050606731",
+    "title": "fr",
+    "department": "any department",
+    "description": "resstdrtgijl",
+    "skills": [
+      ""
+    ],
+    "experience": "Entry level (0–1 yrs)",
+    "deadline": "2026-04-30",
+    "datePosted": "2025-04-23T09:10:06.731Z",
+    "postedBy": "1777041803432"
+  },
+  {
+    "id": "1778754044954",
+    "title": "data manager and analyst",
+    "department": "engneering",
+    "description": "data analayst",
+    "skills": [
+      ""
+    ],
+    "experience": "Entry level (0–1 yrs)",
+    "deadline": "2026-05-20",
+    "datePosted": "2026-05-14T10:20:44.954Z",
+    "postedBy": "1778751986710",
+    "allowRecruiterApplications": true
+  },
+  {
+    "id": "1778764994453",
+    "title": "jl",
+    "department": "engneering",
+    "description": "lecturer",
+    "skills": [
+      ""
+    ],
+    "experience": "Entry level (0–1 yrs)",
+    "deadline": "2026-05-29",
+    "datePosted": "2026-05-14T13:23:14.453Z",
+    "postedBy": "1778751986710",
+    "allowRecruiterApplications": true
+  },
+  {
+    "id": "1779532264012",
+    "title": "ASST Manager",
+    "department": "engneering",
+    "description": "asst manager",
+    "skills": [
+      "communication"
+    ],
+    "experience": "Entry level (0–1 yrs)",
+    "deadline": "2026-05-30",
+    "datePosted": "2026-05-23T10:31:04.012Z",
+    "postedBy": "1779531949862",
+    "allowRecruiterApplications": true
+  }
+]

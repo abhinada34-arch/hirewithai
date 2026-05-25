@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify email — HireSmart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="otp.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <div class="card">
+    <h1>Verify your email</h1>
+    <p class="sub">Enter the code we sent you, then set your password.</p>
+    <div class="email-mask" id="emailMask"></div>
+    <div id="devOtpHint" class="msg ok hidden" style="font-family:monospace;font-size:15px;"></div>
+    <div id="msg" class="msg"></div>
+
+    <div id="step-otp">
+      <label for="otp">One-time code</label>
+      <div class="row">
+        <input type="text" id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-digit code">
+        <button type="button" class="btn-inline" id="btnVerify">Verify</button>
+      </div>
+      <button type="button" class="btn-ghost" id="btnResend">Resend code</button>
+    </div>
+
+    <div id="step-pw" class="hidden">
+      <div class="divider"></div>
+      <label for="password">Password</label>
+      <input type="password" id="password" autocomplete="new-password" placeholder="At least 8 characters">
+      <label for="confirmPassword">Confirm password</label>
+      <input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Repeat password">
+      <button type="button" class="btn-accent" id="btnRegister">Create account</button>
+    </div>
+
+    <div class="links">
+      <a id="linkBack" href="#">Back to registration</a>
+      ·
+      <a id="linkLogin" href="#">Login</a>
+    </div>
+  </div>
+
+  <script>
+    const DRAFT_KEY = 'regDraft';
+    const VERIFY_FLAG = 'regEmailVerified';
+    const DEV_OTP_KEY = 'regDevOtp';
+
+    function normEmail(e) {
+      return String(e || '').trim().toLowerCase();
+    }
+
+    function maskEmail(email) {
+      const s = String(email || '').trim();
+      const at = s.indexOf('@');
+      if (at < 1) return s;
+      const user = s.slice(0, at);
+      const dom = s.slice(at);
+      const show = user.length <= 2 ? user[0] + '*' : user[0] + '•••' + user[user.length - 1];
+      return show + dom;
+    }
+
+    function loadDraft() {
+      try {
+        return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function setMsg(text, ok) {
+      const el = document.getElementById('msg');
+      el.textContent = text || '';
+      el.className = 'msg' + (text ? (ok ? ' ok' : ' err') : '');
+    }
+
+    const draft = loadDraft();
+    if (!draft || !draft.email || !draft.role) {
+      window.location.href = '../applicant/register.html';
+      throw new Error('redirect');
+    }
+
+    function getPortalFolder() {
+      const p = String(draft.portal || draft.role || '').toLowerCase();
+      return p === 'recruiter' ? 'recruiter' : 'applicant';
+    }
+
+    /** login.html / register.html under applicant/ or recruiter/, works from /shared/ or /…/frontend/shared/ */
+    function portalPageHref(page) {
+      const folder = getPortalFolder();
+      const pathname = window.location.pathname;
+      const marker = '/shared/';
+      const idx = pathname.indexOf(marker);
+      if (idx === -1) {
+        return `../${folder}/${page}`;
+      }
+      const prefix = pathname.slice(0, idx);
+      return `${prefix}/${folder}/${page}`.replace(/\/{2,}/g, '/');
+    }
+
+    document.getElementById('emailMask').textContent = maskEmail(draft.email);
+    (function showDevOtpBanner() {
+      const code = sessionStorage.getItem(DEV_OTP_KEY);
+      if (!code) return;
+      const el = document.getElementById('devOtpHint');
+      el.textContent = 'Development mode — your code (email not sent): ' + code;
+      el.classList.remove('hidden');
+    })();
+    document.getElementById('linkBack').href = portalPageHref('register.html');
+    document.getElementById('linkLogin').href = portalPageHref('login.html');
+
+    let otpVerified = sessionStorage.getItem(VERIFY_FLAG) === normEmail(draft.email);
+    if (otpVerified) {
+      document.getElementById('step-otp').classList.add('hidden');
+      document.getElementById('step-pw').classList.remove('hidden');
+      setMsg('Email already verified. Set your password.', true);
+    }
+
+    document.getElementById('btnVerify').addEventListener('click', async () => {
+      const otp = document.getElementById('otp').value.trim();
+      if (!otp) {
+        setMsg('Enter the code from your email', false);
+        return;
+      }
+      setMsg('');
+      const btn = document.getElementById('btnVerify');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: draft.email, otp })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          otpVerified = true;
+          sessionStorage.setItem(VERIFY_FLAG, normEmail(draft.email));
+          sessionStorage.removeItem(DEV_OTP_KEY);
+          document.getElementById('devOtpHint').classList.add('hidden');
+          setMsg('Email verified. Set your password below.', true);
+          document.getElementById('step-otp').classList.add('hidden');
+          document.getElementById('step-pw').classList.remove('hidden');
+        } else {
+          setMsg(data.error || 'Verification failed', false);
+        }
+      } catch (e) {
+        setMsg(e.message || 'Network error', false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnResend').addEventListener('click', async () => {
+      setMsg('');
+      const btn = document.getElementById('btnResend');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: draft.email })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          if (data.devOtp) {
+            sessionStorage.setItem(DEV_OTP_KEY, String(data.devOtp));
+            const el = document.getElementById('devOtpHint');
+            el.textContent = 'Development mode — your code (email not sent): ' + data.devOtp;
+            el.classList.remove('hidden');
+          }
+          setMsg(data.devOtp ? 'Development code generated (see above). No email was sent.' : 'A new code was sent.', true);
+          otpVerified = false;
+          sessionStorage.removeItem(VERIFY_FLAG);
+          document.getElementById('step-pw').classList.add('hidden');
+          document.getElementById('step-otp').classList.remove('hidden');
+        } else {
+          let err = data.error || 'Could not resend';
+          if (data.hint) err += ' ' + data.hint;
+          if (data.detail) err += ' — ' + data.detail;
+          setMsg(err, false);
+        }
+      } catch (e) {
+        setMsg(e.message || 'Network error', false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnRegister').addEventListener('click', async () => {
+      if (!otpVerified) {
+        setMsg('Verify the OTP first', false);
+        return;
+      }
+      const password = document.getElementById('password').value;
+      const confirm = document.getElementById('confirmPassword').value;
+      if (password.length < 8) {
+        setMsg('Password must be at least 8 characters', false);
+        return;
+      }
+      if (password !== confirm) {
+        setMsg('Passwords do not match', false);
+        return;
+      }
+      const name = (draft.name || '').trim() || draft.email.split('@')[0];
+      setMsg('');
+      const btn = document.getElementById('btnRegister');
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            email: draft.email.trim(),
+            password,
+            role: draft.role
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          sessionStorage.removeItem(DRAFT_KEY);
+          sessionStorage.removeItem(VERIFY_FLAG);
+          setMsg('Account created.', true);
+          window.location.replace(portalPageHref('login.html'));
+        } else {
+          setMsg(data.error || 'Registration failed', false);
+        }
+      } catch (e) {
+        setMsg(e.message || 'Network error', false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
