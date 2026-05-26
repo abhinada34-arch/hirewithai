@@ -40,7 +40,7 @@ async function main() {
   });
   results.push(['register without OTP → 400', r1.status, r1.status === 400 ? 'ok' : JSON.stringify(r1.json)]);
 
-  const r2 = await req('POST', '/api/auth/login', {
+  const r2 = await req('POST', 'https://hirewithai-bend.onrender.com/api/auth/login', {
     email: 'definitely_not_a_user_zz@example.com',
     password: 'wrong',
     role: 'applicant'
@@ -66,7 +66,7 @@ async function main() {
     });
     results.push(['register after verify', reg.status, reg.status === 200 ? 'ok' : JSON.stringify(reg.json)]);
 
-    const login = await req('POST', '/api/auth/login', {
+    const login = await req('POST', 'https://hirewithai-bend.onrender.com/api/auth/login', {
       email: otpEmail,
       password: pw,
       role: 'applicant'
