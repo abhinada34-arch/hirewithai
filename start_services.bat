@@ -54,7 +54,7 @@ echo    All services started successfully!
 echo ==========================================
 echo.
 echo  AI Engine:    http://localhost:5002
-echo  Backend API:  http://localhost:5001
+echo  Backend API:  https://hirewithai-bend.onrender.com
 echo.
 echo  Frontend:     Open hs/frontend/recruiter/screen-resumes.html
 echo.

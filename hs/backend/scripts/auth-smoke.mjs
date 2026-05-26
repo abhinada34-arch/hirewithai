@@ -5,7 +5,7 @@
  * Full OTP → register → login chain runs only if the server has AUTH_E2E=1
  * (send-otp then returns _e2eCode in JSON — dev/test only; never enable in production).
  */
-const base = process.env.AUTH_SMOKE_URL || 'http://localhost:5001';
+const base = process.env.AUTH_SMOKE_URL || 'https://hirewithai-bend.onrender.com';
 
 async function req(method, path, body) {
   const r = await fetch(`${base}${path}`, {

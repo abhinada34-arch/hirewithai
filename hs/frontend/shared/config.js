@@ -10,7 +10,7 @@
 
   const loc = w.location;
   if (loc.protocol === 'file:') {
-    w.API_BASE_URL = 'http://localhost:5001';
+    w.API_BASE_URL = 'https://hirewithai-bend.onrender.com';
     return;
   }
 

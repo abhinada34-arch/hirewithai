@@ -5,7 +5,7 @@
 - This causes a JS SyntaxError, so the form submit handler never runs
 - The job is never actually POSTed to the backend, so dashboard stats never update
 - Same broken pattern exists in `screen-resumes.html` (2 places)
-- `dashboard.html` hardcodes `localhost:5001` and doesn't import `config.js`
+- `dashboard.html` hardcodes `https://hirewithai-bend.onrender.com` and doesn't import `config.js`
 
 ## Steps
 - [ ] Fix broken fetch in `post-job.html`
